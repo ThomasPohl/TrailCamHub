@@ -4,7 +4,9 @@ name: Badges
 # (.github/scripts/badges.sh): supported boards, host tests, firmware size of
 # the latest release and an estimate of active hubs. The results are
 # shields.io endpoint files on the orphan branch `badges`; the README reads
-# them through raw.githubusercontent.com.
+# them through raw.githubusercontent.com. The branch always holds exactly one
+# commit: every run force-pushes a new parentless commit (the `badges`
+# concurrency group keeps runs from overlapping).
 #
 # Runs daily (the active-hub estimate needs regular samples), after pushes to
 # main and on demand. A release created by the Firmware Package workflow does
@@ -67,8 +69,13 @@ jobs:
           git -C out config user.name "github-actions[bot]"
           git -C out config user.email "github-actions[bot]@users.noreply.github.com"
           git -C out add -A
-          if git -C out commit -q -m "Update badges"; then
-            git -C out push -q origin badges
-          else
+          if git -C out rev-parse -q --verify HEAD >/dev/null &&
+            git -C out diff --cached --quiet HEAD; then
             echo "Badges unchanged"
+            exit 0
           fi
+          # Replace the branch with a single parentless commit: the history of
+          # badge files has no value and ota-history.json keeps its own samples.
+          tree=$(git -C out write-tree)
+          commit=$(git -C out commit-tree "$tree" -m "Update badges")
+          git -C out push -q --force origin "$commit:refs/heads/badges"
