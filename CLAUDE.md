@@ -62,6 +62,9 @@ shallow). Then:
   commits. Fix mistakes with new commits.
 - `installer-builds` is written only by the `deploy-installer` job (#207). Do
   not push to it by hand.
+- `badges` is written only by the Badges workflow, which replaces it with a
+  single commit on every run (the one intended force push). Do not push to it
+  by hand.
 - No modified timestamps (`GIT_AUTHOR_DATE`, `GIT_COMMITTER_DATE`, `--date`).
 - Take over fork PRs with a merge commit; resolve conflicts between fork PRs in
   a separate `merge/...` PR with a merge commit.
