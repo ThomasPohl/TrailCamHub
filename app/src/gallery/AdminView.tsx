@@ -1,4 +1,11 @@
-import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type FormEvent,
+  type PointerEvent as ReactPointerEvent,
+} from 'react';
 import { ApiError } from '../api/http';
 import type {
   Camera,
@@ -16,7 +23,7 @@ import {
   type QuietHours,
 } from './forecast';
 import { ScheduleEditor } from './SettingsPage';
-import { sparkPoints } from './sparkline';
+import { nearestSample, sparkPoints } from './sparkline';
 import { monthlyUsage } from './usage';
 import { isNewer } from './release';
 import {
@@ -1196,8 +1203,15 @@ function UsagePanel({ api, hubId, now }: { api: GalleryApi; hubId: string; now: 
 
 const CHART_W = 320;
 const CHART_H = 64;
+/** Room around the plot, so lines and the marker are not cut off at the edge. */
+const CHART_PAD = 4;
+const CHART_BOX_W = CHART_W + 2 * CHART_PAD;
+const CHART_BOX_H = CHART_H + 2 * CHART_PAD;
 
-/** A small line of the battery level, 0-100 %, over the samples' time span. */
+/**
+ * A small line of the battery level, 0-100 %, over the samples' time span.
+ * Pointing at it shows the time and value of the nearest sample.
+ */
 export function BatteryChart({
   label,
   samples,
@@ -1213,6 +1227,7 @@ export function BatteryChart({
   /** A camera: if it reports steps only (the TC100), the state is shown, not a rate (#472). */
   camera?: boolean;
 }) {
+  const [hoverAt, setHoverAt] = useState<number>();
   const points = samples.filter((s) => s.batPercent !== undefined);
   const first = points[0];
   const last = points[points.length - 1];
@@ -1244,32 +1259,77 @@ export function BatteryChart({
   const summary = `${label}: Akku ${first.batPercent} % → ${last.batPercent} %`;
   const level = camera && reportsLevels(samples) ? batteryLevel(samples) : undefined;
   const forecast = level ? undefined : batteryForecast(samples, quiet);
+  const hovered = hoverAt === undefined ? undefined : nearestSample(points, hoverAt);
+  const point = (event: ReactPointerEvent<SVGSVGElement>) => {
+    const box = event.currentTarget.getBoundingClientRect();
+    if (box.width === 0) return;
+    const px = ((event.clientX - box.left) / box.width) * CHART_BOX_W - CHART_PAD;
+    setHoverAt(first.at + (px / CHART_W) * span);
+  };
+  const leave = () => setHoverAt(undefined);
   return (
     <figure className="g-chart">
       <figcaption>{summary}</figcaption>
       {level && <p className="g-chart__forecast">{levelText(level, now)}</p>}
       {forecast && <p className="g-chart__forecast">{forecastText(forecast, now)}</p>}
-      <svg
-        viewBox={`-2 -2 ${CHART_W + 4} ${CHART_H + 4}`}
-        width={CHART_W}
-        height={CHART_H}
-        role="img"
-        aria-label={summary}
-      >
-        <line
-          x1={0}
-          y1={CHART_H * 0.75}
-          x2={CHART_W}
-          y2={CHART_H * 0.75}
-          className="g-chart__low"
-        />
-        {ticks.map((tx) => (
-          <line key={tx} x1={tx} y1={0} x2={tx} y2={CHART_H} className="g-chart__charging" />
-        ))}
-        {lines.map((xy) => (
-          <polyline key={xy} points={xy} className="g-chart__line" />
-        ))}
-      </svg>
+      <div className="g-chart__plot">
+        <svg
+          viewBox={`${-CHART_PAD} ${-CHART_PAD} ${CHART_BOX_W} ${CHART_BOX_H}`}
+          width={CHART_BOX_W}
+          height={CHART_BOX_H}
+          role="img"
+          aria-label={summary}
+          onPointerDown={point}
+          onPointerMove={point}
+          onPointerLeave={leave}
+          onPointerCancel={leave}
+        >
+          <line
+            x1={0}
+            y1={CHART_H * 0.75}
+            x2={CHART_W}
+            y2={CHART_H * 0.75}
+            className="g-chart__low"
+          />
+          {ticks.map((tx) => (
+            <line key={tx} x1={tx} y1={0} x2={tx} y2={CHART_H} className="g-chart__charging" />
+          ))}
+          {lines.map((xy) => (
+            <polyline key={xy} points={xy} className="g-chart__line" />
+          ))}
+          {hovered && (
+            <>
+              <line
+                x1={x(hovered.at)}
+                y1={0}
+                x2={x(hovered.at)}
+                y2={CHART_H}
+                className="g-chart__cursor"
+              />
+              <circle
+                cx={x(hovered.at)}
+                cy={y(hovered.batPercent ?? 0)}
+                r={4}
+                className="g-chart__marker"
+              />
+            </>
+          )}
+        </svg>
+        {hovered && (
+          <div
+            className="g-chart__tooltip"
+            role="tooltip"
+            style={{
+              left: `${((x(hovered.at) + CHART_PAD) / CHART_BOX_W) * 100}%`,
+              // Shifted by its own share of the width, it stays within the chart.
+              transform: `translateX(${(-x(hovered.at) / CHART_W) * 100}%)`,
+            }}
+          >
+            <strong>{hovered.batPercent} %</strong>
+            {hovered.charging && ' (lädt)'} · {clockTime(hovered.at, now)}
+          </div>
+        )}
+      </div>
     </figure>
   );
 }

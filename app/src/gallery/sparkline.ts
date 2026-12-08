@@ -24,3 +24,12 @@ export function sparkPoints(
     });
   return points.length >= 2 ? points.join(' ') : undefined;
 }
+
+/** The sample closest in time to `at`, for the chart's tooltip; the earlier one on a tie. */
+export function nearestSample(samples: Sample[], at: number): Sample | undefined {
+  let best: Sample | undefined;
+  for (const s of samples) {
+    if (!best || Math.abs(s.at - at) < Math.abs(best.at - at)) best = s;
+  }
+  return best;
+}
