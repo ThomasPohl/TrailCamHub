@@ -22,6 +22,9 @@ constexpr std::size_t kPlaybackHeaderSize = 108;
 constexpr std::size_t kPlaybackFrameTypeOffset = 40;
 constexpr std::size_t kPlaybackSessionOffset = 48;
 constexpr std::uint8_t kPlaybackFrameTypeEnd = 4;
+// A flag byte: the video is H.265, not H.264 (#518). The firmware writes
+// H.264 Annex-B and muxes H.264 into MP4 only.
+constexpr std::size_t kPlaybackH265FlagOffset = 53;
 
 enum class PlaybackKind : std::uint8_t {
     video,  // data length at offset 16, width and height set
@@ -36,6 +39,7 @@ struct PlaybackFrame {
     std::uint32_t height = 0;
     std::uint32_t session_no = 0;
     std::uint8_t frame_type = 0;   // offset 40, see kPlaybackFrameTypeEnd
+    bool h265 = false;             // offset 53, see kPlaybackH265FlagOffset
     std::uint8_t *data = nullptr;  // points into the record payload
     std::size_t size = 0;
 };

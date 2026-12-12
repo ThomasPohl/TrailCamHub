@@ -423,3 +423,16 @@ TEST_CASE("parse_playback_record reads the frame type (#516)")
     REQUIRE(parse_playback_record(payload.data(), payload.size(), frame));
     CHECK(frame.frame_type == 2);
 }
+
+TEST_CASE("parse_playback_record reads the H.265 flag (#518)")
+{
+    const Aes128 cipher = command_cipher();
+    auto payload =
+        frame_payload(cipher, true, 3, video_data(100, {0, 0, 0, 1}));
+    PlaybackFrame frame;
+    REQUIRE(parse_playback_record(payload.data(), payload.size(), frame));
+    CHECK_FALSE(frame.h265);
+    payload[kPlaybackH265FlagOffset] = 1;
+    REQUIRE(parse_playback_record(payload.data(), payload.size(), frame));
+    CHECK(frame.h265);
+}

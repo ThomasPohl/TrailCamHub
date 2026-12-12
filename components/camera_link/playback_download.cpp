@@ -122,6 +122,7 @@ bool PlaybackDownload::start(const camera::artemis::CatalogEntry &e,
     total_frames_ = 0;
     last_data_us_ = 0;
     end_marked_ = false;
+    h265_ = false;
     write_failed_ = false;
     camera::diag::task_load_start();
 #if CONFIG_ESP_WIFI_ENABLE_WIFI_RX_STATS
@@ -207,6 +208,15 @@ bool PlaybackDownload::accept_frame(const camera::artemis::PlaybackFrame &frame)
     if (verdict == Verdict::adopt) {
         ESP_LOGW(TAG, "Camera uses session %u instead of %u; following it",
                  (unsigned)frame.session_no, (unsigned)requested);
+    }
+    if (frame.h265 && frame.kind == camera::artemis::PlaybackKind::video) {
+        // The files and the MP4 would claim H.264 (#518).
+        if (!h265_) {
+            ESP_LOGE(TAG, "Video is H.265, which the hub cannot store yet; "
+                          "giving it up");
+        }
+        h265_ = true;
+        return false;
     }
     return true;
 }
@@ -354,6 +364,10 @@ bool PlaybackDownload::handle_frame(std::uint16_t seq,
         ESP_LOG_BUFFER_HEX_LEVEL(TAG, payload, dump, ESP_LOG_WARN);
         // Keep what was written; the rest of the video is missing.
         host_.finish_download(host_.context, stats_.frames > 0, false);
+        return false;
+    }
+    if (h265_) {
+        host_.finish_download(host_.context, false, false);
         return false;
     }
     // Audio frames may still follow the last video frame, so the stream ends
