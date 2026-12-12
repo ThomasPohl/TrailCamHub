@@ -22,6 +22,13 @@ bool parse_media_list(const std::string &json, MediaList &out)
     if (json_find_int(json, "getMediaListRet", value))
         out.list_ret = value;
     json_find_string(json, "errorMsg", out.error_msg);
+    bool flag = false;
+    if (json_find_bool(json, "hasMore", flag))
+        out.has_more = flag ? 1 : 0;
+    else if (json_find_int(json, "hasMore", value))
+        out.has_more = value != 0 ? 1 : 0;
+    if (json_find_int(json, "totalCount", value) && value >= 0)
+        out.total_count = value;
 
     const std::size_t key = json.find("\"mediaFiles\"");
     if (key == std::string::npos)
@@ -71,8 +78,14 @@ std::string media_list_request_fields(std::int64_t page_no)
            ",\"pageNo\":" + std::to_string(page_no);
 }
 
-bool media_list_has_more(const MediaList &list)
+bool media_list_has_more(const MediaList &list, std::int64_t files_so_far)
 {
+    if (list.files.empty())
+        return false;
+    if (list.has_more >= 0)
+        return list.has_more == 1;
+    if (list.total_count >= 0 && files_so_far >= 0)
+        return files_so_far < list.total_count;
     return static_cast<std::int64_t>(list.files.size()) >= kMediaListPageSize;
 }
 

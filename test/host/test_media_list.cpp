@@ -157,6 +157,38 @@ TEST_CASE("media_list_has_more: only a full page can have a successor")
     CHECK(media_list_has_more(list));
 }
 
+TEST_CASE("parse_media_list reads hasMore and totalCount (#519)")
+{
+    MediaList list;
+    REQUIRE(parse_media_list("{\"mediaFiles\":[],\"hasMore\":true,"
+                             "\"totalCount\":120}",
+                             list));
+    CHECK(list.has_more == 1);
+    CHECK(list.total_count == 120);
+    REQUIRE(parse_media_list("{\"mediaFiles\":[],\"hasMore\":0}", list));
+    CHECK(list.has_more == 0);
+    CHECK(list.total_count == -1);
+    REQUIRE(parse_media_list("{\"mediaFiles\":[]}", list));
+    CHECK(list.has_more == -1);
+}
+
+TEST_CASE("media_list_has_more follows the app's rules (#519)")
+{
+    MediaList list;
+    list.files.resize(10);
+    list.has_more = 1;
+    CHECK(media_list_has_more(list));
+    list.has_more = 0;
+    list.files.resize(kMediaListPageSize);
+    CHECK_FALSE(media_list_has_more(list));
+    list.has_more = -1;
+    list.total_count = 90;
+    CHECK(media_list_has_more(list, 45));
+    CHECK_FALSE(media_list_has_more(list, 90));
+    // Without the count of files read, totalCount is not used.
+    CHECK(media_list_has_more(list));
+}
+
 TEST_CASE("format_media_item shows the wall clock unchanged")
 {
     MediaItem item;

@@ -52,7 +52,7 @@ ListingFlow::Step ListingFlow::on_page(const std::string &json)
     ++page_;
     const std::string counts =
         " files=" + std::to_string(files_) + " pages=" + std::to_string(page_);
-    if (!media_list_has_more(step.list)) {
+    if (!media_list_has_more(step.list, files_)) {
         step.next = Next::done;
         step.lines.push_back("list done" + counts);
     } else if (page_ >= max_pages_) {
@@ -111,7 +111,8 @@ ScanListFlow::Step ScanListFlow::on_page(const std::string &json,
     step.added = catalog.merge_page(step.list);
     added_ += static_cast<std::uint32_t>(step.added);
     ++page_;
-    if (!media_list_has_more(step.list)) {
+    if (!media_list_has_more(step.list,
+                             static_cast<std::int64_t>(photos_) + videos_)) {
         step.next = Next::complete;
     } else if (page_ >= max_pages_) {
         step.next = Next::partial;

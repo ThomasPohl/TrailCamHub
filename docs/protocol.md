@@ -368,8 +368,10 @@ The paging fields are required, or the camera does not answer:
   entries. The hub reads pages until then or until `CAMERA_MEDIA_LIST_MAX_PAGES` (20).
 - **[tentative]** A `queryType` (LIST, CATEGORY_OVERVIEW, CATEGORY_OVERVIEW_ALL,
   CATEGORY_HOURLY) and filters can be given; without one the camera lists. Other models
-  report `hasMore` and `totalCount`; the app ends paging by `hasMore`, else `totalCount`,
-  else a short page (#519). The TC100 and the WT09 send neither.
+  report `hasMore` (true/false or 1/0) and `totalCount`; the app ends paging on an empty
+  page, else by `hasMore`, else `totalCount`, else a short page. The hub follows the same
+  rules (`media_list_has_more()`, #519). The TC100 and the WT09 send neither. huntcam
+  gives 1–40 as the range of `itemCntPerPage`; the TC100 takes the hub's 45.
 
 ### 7.5 Thumbnails (772) and file download (1285)
 
