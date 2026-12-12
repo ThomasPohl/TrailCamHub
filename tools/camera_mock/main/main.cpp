@@ -53,6 +53,21 @@ void wake_task(void *arg)
     uint16_t conn_handle = 0;
     while (true) {
         xQueueReceive(s_wake_queue, &conn_handle, portMAX_DELAY);
+        const int refusal = mock_udp::faults().ble_ret;
+        if (refusal != 0) {
+            // Fault (#517): the camera refuses; the Wi-Fi stays off.
+            const std::vector<std::uint8_t> frame =
+                camera_mock::ble::refusal_frame(refusal);
+            for (const auto &chunk : camera_mock::ble::split_notifications(
+                     frame, kNotificationSize)) {
+                if (mock_ble_notify(conn_handle, chunk.data(), chunk.size()) !=
+                    ESP_OK) {
+                    break;
+                }
+            }
+            ESP_LOGI(TAG, "Wake-up refused with ret %d (fault)", refusal);
+            continue;
+        }
         if (!mock_ap::start()) {
             ESP_LOGE(TAG, "Access point did not start; no credentials sent");
             continue;

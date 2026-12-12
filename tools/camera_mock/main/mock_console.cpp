@@ -84,6 +84,23 @@ int cmd_id(int argc, char **argv)
     return 0;
 }
 
+int cmd_event(int argc, char **argv)
+{
+    std::vector<std::string> args(argv + 1, argv + argc);
+    std::string error;
+    const std::string json = camera_mock::event_json(args, error);
+    if (json.empty()) {
+        std::printf("%s\n", error.c_str());
+        return 1;
+    }
+    if (!mock_udp::send_event(json)) {
+        std::printf("no session; event not sent\n");
+        return 1;
+    }
+    std::printf("event sent: %s\n", json.c_str());
+    return 0;
+}
+
 int cmd_fault(int argc, char **argv)
 {
     std::vector<std::string> args(argv + 1, argv + argc);
@@ -165,10 +182,16 @@ esp_err_t start()
         "[N]", cmd_media);
     add("fault",
         "inject faults: drop/dup DATA (percent), late ACKs (ms), mute after "
-        "login, battery and SD free space in the device info; 'fault off'",
+        "login, battery and SD free space in the device info, BLE refusal, "
+        "paging fields, battery events, end frame, H.265 flag, wrong mediaId; "
+        "'fault off'",
         "off|drop N|dup N|lateack MS|mute on|off|battery N|off|sdfree MB|off|"
-        "abort N|off",
+        "abort N|off|ble ok|battery|wifi|poweroff|paging "
+        "hasmore|total|both|off|"
+        "events S|off|endframe on|off|h265 on|off|wrongid on|off",
         cmd_fault);
+    add("event", "send a camera event on channel 6 now",
+        "battery N|poweroff|lowbattery|ota N", cmd_event);
     return esp_console_start_repl(repl);
 }
 

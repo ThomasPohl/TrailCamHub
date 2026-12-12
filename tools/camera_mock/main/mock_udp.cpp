@@ -310,6 +310,7 @@ std::string status()
            ", photo downloads " + std::to_string(stats.downloads) +
            ", frames " + std::to_string(stats.bulk_frames_sent) + ", resent " +
            std::to_string(stats.bulk_retransmissions) + "\n";
+    out += "events: " + std::to_string(stats.events) + "\n";
     out += "actions: photos " + std::to_string(stats.photos) + ", deletions " +
            std::to_string(stats.deletions) + ", formats " +
            std::to_string(stats.formats) + ", settings " +
@@ -352,6 +353,13 @@ void set_media_count(size_t count)
     if (s_camera != nullptr) {
         s_camera->set_media_count(count);
     }
+}
+
+bool send_event(const std::string &json)
+{
+    std::lock_guard<std::mutex> guard(s_lock);
+    return s_camera != nullptr &&
+           s_camera->send_event(json, esp_timer_get_time() / 1000);
 }
 
 void close_session()
