@@ -90,6 +90,11 @@ void MockServer::set_identity(const camera_mock::Identity &identity)
     link_->camera().set_identity(identity);
 }
 
+void MockServer::send_event(const std::string &json)
+{
+    link_->camera().queue_event(json);
+}
+
 void MockServer::close_session()
 {
     link_->camera().close();

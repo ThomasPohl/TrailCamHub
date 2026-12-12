@@ -1176,6 +1176,12 @@ void Camera::poll(std::int64_t now_ms)
             out.last_sent_ms = now_ms;
         }
     }
+    if (logged_in_ && !queued_events_.empty()) {
+        for (const std::string &json : queued_events_) {
+            send_event(json, now_ms);
+        }
+        queued_events_.clear();
+    }
     if (logged_in_ && faults_.battery_event_ms > 0 &&
         now_ms - last_battery_event_ms_ >= faults_.battery_event_ms) {
         last_battery_event_ms_ = now_ms;

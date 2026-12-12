@@ -41,6 +41,7 @@
 #include "deferred_command.hpp"
 #include "bulk_reassembler.hpp"
 #include "bulk_side_channel.hpp"
+#include "camera_event.hpp"
 #include "bulk_stream.hpp"
 #include "device_info.hpp"
 #include "media_catalog.hpp"
@@ -203,6 +204,43 @@ void CameraSession::check_thumbnail_stall(int64_t now_us)
     request_current_thumbnail();
 }
 
+void CameraSession::handle_camera_event(const uint8_t *payload, size_t size,
+                                        uint16_t seq)
+{
+    using namespace camera::artemis;
+    CameraEvent event;
+    if (!parse_camera_event(payload, size, event)) {
+        // Not an event as huntcam describes it: show what it is.
+        static const size_t kDumpMax = 96;
+        ESP_LOGI(TAG, "BULK channel 6 seq %u: %u bytes, not an event",
+                 (unsigned)seq, (unsigned)size);
+        ESP_LOG_BUFFER_HEX_LEVEL(
+            TAG, payload, size < kDumpMax ? size : kDumpMax, ESP_LOG_INFO);
+        return;
+    }
+    const std::string text = describe_camera_event(event);
+    switch (event.kind) {
+    case CameraEventKind::battery:
+        ESP_LOGI(TAG, "Camera event: %s", text.c_str());
+        if (event.percent >= 0) {
+            battery_percent_ = event.percent;
+        }
+        break;
+    case CameraEventKind::battery_low:
+        ESP_LOGW(TAG, "Camera event: %s", text.c_str());
+        break;
+    case CameraEventKind::power_off_soon:
+        break;
+    default:
+        ESP_LOGI(TAG, "Camera event: %s", text.c_str());
+        break;
+    }
+    if (camera_event_ends_session(event)) {
+        ESP_LOGW(TAG, "Camera event: %s; ending the session", text.c_str());
+        end_session_ = true;
+    }
+}
+
 // Handles one bulk-stream frame (D0/D1 subtype 0x03/0x04): feeds the
 // reassembler, acknowledges the window so the camera advances to the next
 // frames, and on completion extracts and emits the JPEG. Returns whether
@@ -223,6 +261,21 @@ bool CameraSession::handle_bulk_frame(int socket_fd,
     const size_t payload_len = size - 8;
     const bool is_record_start =
         payload_len >= 20 && memcmp(payload, kSig, sizeof(kSig)) == 0;
+
+    // The camera's events (channel 6, #515), whatever else is running:
+    // acknowledge them, so that the camera does not send them again and
+    // again, and read each once. They are no progress of the session.
+    if (subtype == kEventChannel) {
+        camera::ArtemisBulkAckRequest event_ack;
+        if (event_ack.build(subtype, &seq, 1)) {
+            send_udp_request(socket_fd, camera_address, "BULK ACK (event)",
+                             event_ack);
+        }
+        if (bulk_.side_channel.note(subtype, seq)) {
+            handle_camera_event(payload, payload_len, seq);
+        }
+        return false;
+    }
 
     // During a video download the stream is on subtype 0x02; the other
     // subtypes are ignored.
