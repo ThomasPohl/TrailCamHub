@@ -106,3 +106,17 @@ TEST_CASE("starts a new frame after a completed one")
     CHECK(std::string(reinterpret_cast<const char *>(assembler.json()),
                       assembler.json_size()) == "{\"ret\":1}");
 }
+
+TEST_CASE("the ret of the Wi-Fi answer is classified (#517)")
+{
+    using camera::ble::classify_wifi_ret;
+    using camera::ble::WifiAnswer;
+    CHECK(classify_wifi_ret(0) == WifiAnswer::ok);
+    CHECK(classify_wifi_ret(-1) == WifiAnswer::battery_low);
+    CHECK(classify_wifi_ret(-2) == WifiAnswer::wifi_failed);
+    CHECK(classify_wifi_ret(-4) == WifiAnswer::powered_off);
+    CHECK(classify_wifi_ret(-3) == WifiAnswer::other);
+    CHECK(classify_wifi_ret(7) == WifiAnswer::other);
+    CHECK(std::string(camera::ble::wifi_answer_text(WifiAnswer::battery_low)) ==
+          "battery too low");
+}

@@ -89,9 +89,13 @@ cleartext **[verified]**:
 ```
 
 `ret`: 0 success; −1 battery too low, −2 Wi-Fi failed, −4 powered off **[tentative]**.
-The app retries once after 20 s, falls back to cached credentials, and does not retry
-after a refusal **[tentative]**. The hub logs `ret` and treats anything but 0 as a failure
-(#517). Credentials stay in RAM and are never logged or stored.
+The app waits 20 s and tries once more, then falls back to credentials cached from an
+earlier connection; huntcam does the same but does not retry after a refusal
+**[tentative]**. The hub (#517): −1 and −4 end this camera for the cycle without a retry
+(camera result `battery-low` / `powered-off`, in `status`, the console event and the
+installer); −2 is retried after the retry delay like a camera that did not answer; any
+other code runs into the activation timeout as before. Whether a refusal carries more
+fields than `ret` is not known. Credentials stay in RAM and are never logged or stored.
 
 By default the hub then releases BLE (`CONFIG_CAMERA_BLE_RELEASE_AFTER_ACTIVATION`) to
 free its memory for the session; the camera keeps its access point up **[verified]**.

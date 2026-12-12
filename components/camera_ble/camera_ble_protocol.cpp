@@ -25,6 +25,28 @@ static uint8_t s_command[CAMERA_BLE_MAX_COMMAND_LEN];
 static size_t s_command_len;
 static WifiResponseAssembler s_wifi_response;
 static camera_ble_credentials_cb_t s_on_credentials;
+static camera_ble_refusal_cb_t s_on_refusal;
+
+void camera_ble_set_refusal_callback(camera_ble_refusal_cb_t callback)
+{
+    s_on_refusal = callback;
+}
+
+static camera_ble_refusal_t refusal_of(camera::ble::WifiAnswer answer)
+{
+    switch (answer) {
+    case camera::ble::WifiAnswer::battery_low:
+        return CAMERA_BLE_REFUSED_BATTERY_LOW;
+    case camera::ble::WifiAnswer::wifi_failed:
+        return CAMERA_BLE_REFUSED_WIFI_FAILED;
+    case camera::ble::WifiAnswer::powered_off:
+        return CAMERA_BLE_REFUSED_POWERED_OFF;
+    case camera::ble::WifiAnswer::ok:
+    case camera::ble::WifiAnswer::other:
+        break;
+    }
+    return CAMERA_BLE_REFUSED_OTHER;
+}
 
 static void log_wifi_response_json(const uint8_t *json, size_t json_len,
                                    uint16_t message_type)
@@ -47,7 +69,12 @@ static void log_wifi_response_json(const uint8_t *json, size_t json_len,
 
     ESP_LOGI(TAG, "Parsed Wi-Fi response (message_type=0x%04x, %u JSON bytes)",
              message_type, (unsigned)json_len);
-    if (cJSON_IsNumber(ret)) {
+    if (cJSON_IsNumber(ret) && ret->valueint != 0) {
+        const camera::ble::WifiAnswer answer =
+            camera::ble::classify_wifi_ret(ret->valueint);
+        ESP_LOGW(TAG, "Camera refused to turn its Wi-Fi on: ret %d (%s)",
+                 ret->valueint, camera::ble::wifi_answer_text(answer));
+    } else if (cJSON_IsNumber(ret)) {
         ESP_LOGI(TAG, "Camera response status: %d", ret->valueint);
     } else {
         ESP_LOGW(TAG, "Wi-Fi response has no numeric ret field");
@@ -68,7 +95,13 @@ static void log_wifi_response_json(const uint8_t *json, size_t json_len,
         ESP_LOGW(TAG, "Wi-Fi response has no string pwd field");
     }
 
-    if (!credentials_valid) {
+    if (cJSON_IsNumber(ret) && ret->valueint != 0) {
+        if (s_on_refusal != NULL) {
+            s_on_refusal(
+                refusal_of(camera::ble::classify_wifi_ret(ret->valueint)),
+                ret->valueint);
+        }
+    } else if (!credentials_valid) {
         ESP_LOGW(TAG, "Camera Wi-Fi credentials are missing or response "
                       "status is not successful");
     } else if (s_on_credentials != NULL) {

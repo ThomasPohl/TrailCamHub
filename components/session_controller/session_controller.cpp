@@ -243,6 +243,10 @@ session_camera_result_t camera_result_of(session::CameraResult result)
         return SESSION_CAMERA_NO_CARD;
     case session::CameraResult::failed:
         return SESSION_CAMERA_FAILED;
+    case session::CameraResult::battery_low:
+        return SESSION_CAMERA_BATTERY_LOW;
+    case session::CameraResult::powered_off:
+        return SESSION_CAMERA_POWERED_OFF;
     }
     return SESSION_CAMERA_READ;
 }
@@ -378,6 +382,26 @@ esp_err_t on_credentials(const char *ssid, const char *password)
     post_event(event);
     wipe(event.password, sizeof(event.password));
     return ESP_OK;
+}
+
+// The camera refused to turn its Wi-Fi on (#517); from the Bluetooth task.
+void on_camera_refusal(camera_ble_refusal_t refusal, int ret)
+{
+    switch (refusal) {
+    case CAMERA_BLE_REFUSED_BATTERY_LOW:
+        post_event(make_event(session::Event::camera_battery_low));
+        break;
+    case CAMERA_BLE_REFUSED_POWERED_OFF:
+        post_event(make_event(session::Event::camera_powered_off));
+        break;
+    case CAMERA_BLE_REFUSED_WIFI_FAILED:
+        post_event(make_event(session::Event::camera_wifi_failed));
+        break;
+    case CAMERA_BLE_REFUSED_OTHER:
+        // Unknown: as before, the activation runs into its timeout.
+        ESP_LOGW(TAG, "Camera answered the wake-up with ret %d", ret);
+        break;
+    }
 }
 
 void on_wifi_connected(const esp_ip4_addr_t *gateway)
@@ -990,6 +1014,7 @@ esp_err_t session_controller_init(void)
 
 esp_err_t session_controller_start(void)
 {
+    camera_ble_set_refusal_callback(on_camera_refusal);
     ESP_RETURN_ON_ERROR(camera_ble_start(on_credentials), TAG,
                         "Could not start camera BLE");
 

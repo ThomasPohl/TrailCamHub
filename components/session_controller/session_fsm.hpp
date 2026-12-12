@@ -53,6 +53,13 @@ enum class Event : std::uint8_t {
     session_no_card,
     uplink_done,
     timeout,
+    // The camera answered the BLE wake-up with a `ret` other than 0 (#517):
+    // its battery is too low, it is turned off (both: no retry in this
+    // cycle), or its Wi-Fi failed (retried like a camera that did not
+    // answer).
+    camera_battery_low,
+    camera_powered_off,
+    camera_wifi_failed,
 };
 
 // Actions as bit flags. The controller executes them in the order of the
@@ -84,6 +91,9 @@ enum class CameraResult : std::uint8_t {
     partial,  // its session stored some media before an error
     no_card,  // it has no SD card
     failed,   // found over BLE, but not read after all attempts
+    // It refused to turn its Wi-Fi on (#517): battery too low, turned off.
+    battery_low,
+    powered_off,
 };
 
 // How a cycle ended; reported with the transition back to idle.

@@ -23,6 +23,26 @@ typedef esp_err_t (*camera_ble_credentials_cb_t)(const char *ssid,
 esp_err_t camera_ble_start(camera_ble_credentials_cb_t on_credentials);
 
 /*
+ * Why a camera refused to turn its Wi-Fi on: the `ret` of its BLE answer
+ * (docs/protocol.md §2.3, #517).
+ */
+typedef enum {
+    CAMERA_BLE_REFUSED_BATTERY_LOW, /* ret -1 */
+    CAMERA_BLE_REFUSED_WIFI_FAILED, /* ret -2 */
+    CAMERA_BLE_REFUSED_POWERED_OFF, /* ret -4 */
+    CAMERA_BLE_REFUSED_OTHER,       /* any other code but 0 */
+} camera_ble_refusal_t;
+
+/*
+ * Called from the Bluetooth task when the camera answered the wake-up with a
+ * `ret` other than 0 (no credentials follow). Must return quickly.
+ */
+typedef void (*camera_ble_refusal_cb_t)(camera_ble_refusal_t refusal, int ret);
+
+/* Registers the refusal callback; call before camera_ble_resume(). */
+void camera_ble_set_refusal_callback(camera_ble_refusal_cb_t callback);
+
+/*
  * Called with true when a connection to the camera is being set up, and with
  * false once the BLE stack has been released (or, without
  * CONFIG_CAMERA_BLE_RELEASE_AFTER_ACTIVATION, once the connection attempt or
