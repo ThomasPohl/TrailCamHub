@@ -44,6 +44,11 @@ std::vector<std::uint8_t> credentials_frame(const std::string &ssid,
                                             const std::string &bssid,
                                             const std::string &password);
 
+// The answer of a camera that refuses to turn its Wi-Fi on: the same header
+// and {"ret":<ret>} (-1 battery too low, -2 Wi-Fi failed, -4 powered off,
+// from huntcam's notes; #517). The real JSON may carry more fields.
+std::vector<std::uint8_t> refusal_frame(int ret);
+
 // Splits a frame into notifications of at most `chunk` bytes (20 in the
 // capture, the default ATT MTU of 23 minus 3).
 std::vector<std::vector<std::uint8_t>>

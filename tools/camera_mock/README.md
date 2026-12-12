@@ -182,6 +182,17 @@ Console command `fault`, shown in `status`:
 - `fault abort <frames>|off`: stop every bulk record (thumbnail, photo) after that many frames; the rest is never sent.
 - `fault off`: all off.
 
+Behaviour known only from huntcam's notes on the TrailCam Go app ([`docs/protocol.md`](../../docs/protocol.md), #513), off by default:
+
+- `fault ble ok|battery|wifi|poweroff`: answer the BLE wake-up with `{"ret":0|-1|-2|-4}`; anything but `ok` sends no credentials and leaves the AP off (#517).
+- `fault paging hasmore|total|both|off`: the media list (768) also reports `hasMore` and/or `totalCount` (#519).
+- `fault events <s>|off`: a battery event `{"evtId":2,"percent":N}` on channel 6 every N seconds; N is the `fault battery` value or 100 (#515).
+- `fault endframe on|off`: a playback ends with a data-less record of frame type 4 (#516).
+- `fault h265 on|off`: playback records carry the H.265 flag (offset 53) (#518).
+- `fault wrongid on|off`: a photo download carries another `mediaId` than the requested file (#520).
+
+Console command `event battery <0-100>|poweroff|lowbattery|ota <0-100>` sends one event on channel 6 now (type 9, plain JSON with a NUL, its own sequence; repeated until acknowledged). Photo downloads always use huntcam's download header: dir, num and size repeated at 0x28, `mediaId` at 0x30, chunk count 1 at 0x34, index 0 at 0x35. Playback records carry the frame number, key-frame flag, frame type 2 on the first frame and the encryption flag.
+
 With `drop` the hub waits for a lost fragment instead of taking the later ones first (#313).
 
 ## Thumbnails and photos (#122 stages 2 and 3)

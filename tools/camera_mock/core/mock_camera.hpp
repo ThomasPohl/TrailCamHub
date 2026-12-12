@@ -85,11 +85,33 @@ struct Faults {
     // rest is never sent, as when the camera gives up mid-transfer. 0 = off.
     unsigned abort_after_frames = 0;
 
+    // Behaviour known only from huntcam's notes on the TrailCam Go app
+    // (docs/protocol.md, #513), off by default until the hub handles it.
+    // The `ret` of the BLE answer: 0 sends the credentials; -1 battery too
+    // low, -2 Wi-Fi failed, -4 powered off send only {"ret":n} (#517).
+    int ble_ret = 0;
+    // The media list (768) also reports `hasMore` / `totalCount`, as other
+    // models do (#519).
+    bool list_has_more = false;
+    bool list_total_count = false;
+    // A battery event (channel 6, evtId 2) every this many ms during a
+    // session; 0 = none (#515).
+    std::int64_t battery_event_ms = 0;
+    // A playback ends with a record of frame type 4 (#516).
+    bool playback_end_frame = false;
+    // Playback records carry the H.265 flag (#518).
+    bool playback_h265 = false;
+    // A photo download carries another mediaId than the requested file's
+    // (#520).
+    bool wrong_media_id = false;
+
     bool any() const
     {
         return drop_percent > 0 || duplicate_percent > 0 || ack_delay_ms > 0 ||
                mute || battery_percent >= 0 || sd_free_mb >= 0 ||
-               abort_after_frames > 0;
+               abort_after_frames > 0 || ble_ret != 0 || list_has_more ||
+               list_total_count || battery_event_ms > 0 || playback_end_frame ||
+               playback_h265 || wrong_media_id;
     }
 };
 
@@ -115,13 +137,28 @@ std::string patch_identity(const std::string &json, const Identity &identity);
 
 // The console command `fault …` without the word "fault": "off",
 // "drop <0-100>", "dup <0-100>", "lateack <ms>", "mute on|off",
-// "battery <0-100>|off", "sdfree <MB>|off". Changes `faults`; false with a
-// message in `error` (and `faults` unchanged) if the command is not valid.
+// "battery <0-100>|off", "sdfree <MB>|off", "abort <frames>|off",
+// "ble ok|battery|wifi|poweroff", "paging hasmore|total|both|off",
+// "events <s>|off", "endframe on|off", "h265 on|off", "wrongid on|off".
+// Changes `faults`; false with a message in `error` (and `faults` unchanged)
+// if the command is not valid.
 bool apply_fault_command(Faults &faults, const std::vector<std::string> &args,
                          std::string &error);
 
 // One line for the console: "drop 10 %, battery 15 %" or "none".
 std::string describe(const Faults &faults);
+
+// The console command `event …` without the word "event": "battery <0-100>",
+// "poweroff", "lowbattery", "ota <0-100>". Returns the event's JSON
+// (`{"evtId":2,"percent":80}`); empty with a message in `error` if the
+// command is not valid. Field names from huntcam's notes (#515).
+std::string event_json(const std::vector<std::string> &args,
+                       std::string &error);
+
+// An event record as the camera sends it on channel 6: ARTEMIS header with
+// message type 9 and `sequence`, then the JSON with a NUL, not encrypted.
+std::vector<std::uint8_t> event_record(std::uint32_t sequence,
+                                       const std::string &json);
 
 // The device info with the faults' battery and SD values put in.
 std::string patch_device_info(const std::string &json, const Faults &faults);
@@ -177,6 +214,8 @@ struct Stats {
     unsigned formats = 0;
     // Settings requests (513) answered (#368).
     unsigned settings_changes = 0;
+    // Event records sent on channel 6 (#515).
+    unsigned events = 0;
     // Bulk channel (#122 stage 2/3): thumbnails (772), photos (1285).
     unsigned thumbnails = 0;
     unsigned downloads = 0;
@@ -213,6 +252,9 @@ class Camera
     // Ends the session from the camera side (CLOSE), as the camera does
     // when it turns its Wi-Fi off.
     void close();
+    // Sends an event record (event_json()) on channel 6; false outside a
+    // session.
+    bool send_event(const std::string &json, std::int64_t now_ms);
 
     void set_faults(const Faults &faults)
     {
@@ -341,6 +383,11 @@ class Camera
     };
     std::deque<BulkOutgoing> bulk_tx_;
     std::uint16_t next_bulk_seq_ = 0;
+    // Event records on channel 6: their own sequence, sent at once.
+    std::deque<Outgoing> event_tx_;
+    std::uint16_t next_event_seq_ = 0;
+    std::uint32_t event_count_ = 0;
+    std::int64_t last_battery_event_ms_ = 0;
     // ARTEMIS request being reassembled from DATA payloads.
     std::vector<std::uint8_t> request_;
     std::size_t request_size_ = 0;
@@ -388,16 +435,47 @@ media_record_for_file(const Identity &identity, std::int64_t dir_num,
                       std::int64_t media_num, std::int64_t media_id,
                       const std::uint8_t *file, std::size_t file_size);
 
+// The record of a full-file download (1285, channel 3). huntcam's layout
+// (docs/protocol.md §7.7): dir, num and size as in a thumbnail, repeated at
+// 0x28, the mediaId at 0x30, chunk count and index at 0x34 and 0x35. No dump
+// of a TC100 download record exists to compare with.
+std::vector<std::uint8_t>
+download_record_for_file(const Identity &identity, std::int64_t dir_num,
+                         std::int64_t media_num, std::int64_t media_id,
+                         const std::uint8_t *file, std::size_t file_size);
+std::vector<std::uint8_t> download_record(const Identity &identity,
+                                          std::int64_t dir_num,
+                                          std::int64_t media_num,
+                                          std::int64_t media_id,
+                                          std::size_t file_size);
+
 // A playback record (the cmdId 769 stream, ARTEMIS version 4, docs/video-
 // download.md): 20-byte ARTEMIS header, 108-byte header, then the frame data,
 // whose first 0x60 bytes of every 0x1000-byte page are AES-128-CBC encrypted
 // (zero IV). `video` selects H.264 (Annex-B; a key frame carries SPS, PPS and
 // IDR) or AAC (ADTS). The frame's content is synthetic.
-std::vector<std::uint8_t> playback_record(const camera::artemis::Aes128 &cipher,
-                                          bool video, bool key_frame,
-                                          std::uint32_t pts_ms,
-                                          std::uint32_t session_no,
-                                          std::size_t data_size);
+//
+// Fields known only from huntcam (docs/protocol.md §7.7): the frame number
+// (u64 at 0), a key-frame flag (24), the frame type (40: 2 start, 3 seek,
+// 4 end), the encryption flag (52) and the H.265 flag (53).
+struct PlaybackExtras {
+    std::uint64_t frame_number = 0;
+    std::uint8_t frame_type = 0;
+    bool h265 = false;
+};
+std::vector<std::uint8_t>
+playback_record(const camera::artemis::Aes128 &cipher, bool video,
+                bool key_frame, std::uint32_t pts_ms, std::uint32_t session_no,
+                std::size_t data_size, const PlaybackExtras &extras = {});
+
+// The record that ends a playback (frame type 4, #516): a video record
+// without data. Whether the camera's carries data is not known.
+std::vector<std::uint8_t> playback_end_record(std::uint32_t pts_ms,
+                                              std::uint32_t session_no,
+                                              std::uint64_t frame_number,
+                                              bool h265);
+constexpr std::uint8_t kFrameTypeStart = 2;
+constexpr std::uint8_t kFrameTypeEnd = 4;
 
 // The mock streams 25 frames per second; a video without a duration in the
 // list gets 100 frames.
@@ -421,6 +499,12 @@ constexpr std::size_t kMaxMediaCount = 1000;
 // Past the end the page is empty.
 std::string media_list_page(const camera::artemis::Aes128 &cipher,
                             std::size_t count, int page_no, int per_page);
+
+// Adds `hasMore` and/or `totalCount` to a media-list page of a list with
+// `count` entries (#519).
+std::string add_paging_fields(const std::string &page, std::size_t count,
+                              int page_no, int per_page, bool has_more,
+                              bool total_count);
 
 // Builds an ARTEMIS response (MsgType 3) the way the camera frames it:
 // header, Base64, then `padding` zero bytes, all counted in PayloadLen.

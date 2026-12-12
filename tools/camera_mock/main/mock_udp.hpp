@@ -24,5 +24,7 @@ void set_faults(const camera_mock::Faults &faults);
 // Recordings in the media list (#122); see camera_mock::Options.
 size_t media_count();
 void set_media_count(size_t count);
+// Sends an event on channel 6 (#515); false outside a session.
+bool send_event(const std::string &json);
 
 }  // namespace mock_udp

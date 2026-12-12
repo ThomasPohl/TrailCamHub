@@ -95,6 +95,8 @@ struct Hub {
         std::vector<std::uint8_t> payload;
     };
     std::vector<PlaybackFrame> playback_frames;
+    // Event records (channel 6): payloads as they arrived, repeats included.
+    std::vector<PlaybackFrame> event_frames;
 
     void receive_bulk(const Datagram &packet)
     {
@@ -106,6 +108,12 @@ struct Hub {
             camera::ArtemisBulkAckRequest ack;
             REQUIRE(ack.build(subtype, &seq, 1));
             to_camera.send(ack.data(), ack.size(), "BULK ACK");
+        }
+        if (subtype == 0x06) {
+            event_frames.push_back(
+                {seq,
+                 std::vector<std::uint8_t>(packet.begin() + 8, packet.end())});
+            return;
         }
         if (subtype == 0x02) {
             playback_frames.push_back(
@@ -1135,4 +1143,198 @@ TEST_CASE("camera mock: video playback (769/770, #122 stage 3)")
         CHECK(bench.hub.playback_frames.size() == 10);
         CHECK(bench.camera.stats().aborted_records == 1);
     }
+}
+
+// --- Behaviour from huntcam's notes (#513), off by default ---------------
+
+TEST_CASE("camera mock: huntcam fault switches parse (#513)")
+{
+    camera_mock::Faults f;
+    std::string err;
+    CHECK(camera_mock::apply_fault_command(f, {"ble", "battery"}, err));
+    CHECK(f.ble_ret == -1);
+    CHECK(camera_mock::apply_fault_command(f, {"ble", "poweroff"}, err));
+    CHECK(f.ble_ret == -4);
+    CHECK_FALSE(camera_mock::apply_fault_command(f, {"ble", "-3"}, err));
+    CHECK(camera_mock::apply_fault_command(f, {"paging", "both"}, err));
+    CHECK(f.list_has_more);
+    CHECK(f.list_total_count);
+    CHECK(camera_mock::apply_fault_command(f, {"events", "5"}, err));
+    CHECK(f.battery_event_ms == 5000);
+    CHECK_FALSE(camera_mock::apply_fault_command(f, {"events", "0"}, err));
+    CHECK(camera_mock::apply_fault_command(f, {"endframe", "on"}, err));
+    CHECK(camera_mock::apply_fault_command(f, {"h265", "on"}, err));
+    CHECK(camera_mock::apply_fault_command(f, {"wrongid", "on"}, err));
+    CHECK(f.playback_end_frame);
+    CHECK(f.playback_h265);
+    CHECK(f.wrong_media_id);
+    CHECK(camera_mock::describe(f).find("BLE ret -4") != std::string::npos);
+    CHECK(camera_mock::apply_fault_command(f, {"off"}, err));
+    CHECK_FALSE(f.any());
+
+    CHECK(camera_mock::event_json({"battery", "85"}, err) ==
+          "{\"evtId\":2,\"percent\":85}");
+    CHECK(camera_mock::event_json({"poweroff"}, err) == "{\"evtId\":3}");
+    CHECK(camera_mock::event_json({"lowbattery"}, err) == "{\"evtId\":4}");
+    CHECK(camera_mock::event_json({"ota", "40"}, err) ==
+          "{\"evtId\":6,\"progressPercent\":40}");
+    CHECK(camera_mock::event_json({"battery", "101"}, err).empty());
+    CHECK(camera_mock::event_json({"nonsense"}, err).empty());
+}
+
+TEST_CASE("camera mock: BLE refusal frame (#517)")
+{
+    const auto frame = ble::refusal_frame(-1);
+    REQUIRE(frame.size() == 8 + 10);
+    CHECK(std::vector<std::uint8_t>(frame.begin(), frame.begin() + 8) ==
+          std::vector<std::uint8_t>{0x13, 0x57, 0x01, 0x00, 10, 0, 0, 0});
+    CHECK(std::string(frame.begin() + 8, frame.end()) == "{\"ret\":-1}");
+}
+
+TEST_CASE("camera mock: events on channel 6 (#515)")
+{
+    Bench bench;
+    CHECK_FALSE(bench.camera.send_event("{\"evtId\":3}", bench.now_ms));
+    bench.discover_and_login();
+
+    SUBCASE("an event record: type 9, plain JSON and a NUL, acknowledged")
+    {
+        REQUIRE(bench.camera.send_event("{\"evtId\":2,\"percent\":85}",
+                                        bench.now_ms));
+        bench.run(20);
+        // Acknowledged at once by the hub: sent once, not repeated.
+        REQUIRE(bench.hub.event_frames.size() == 1);
+        const auto &payload = bench.hub.event_frames[0].payload;
+        REQUIRE(payload.size() == 20 + 25);
+        CHECK(std::string(payload.begin(), payload.begin() + 7) == "ARTEMIS");
+        CHECK(payload[8] == 9);
+        CHECK(payload[12] == 1);
+        CHECK(payload[16] == 25);
+        CHECK(std::string(payload.begin() + 20, payload.end() - 1) ==
+              "{\"evtId\":2,\"percent\":85}");
+        CHECK(payload.back() == 0);
+        CHECK(bench.camera.stats().events == 1);
+    }
+
+    SUBCASE("unacknowledged events are repeated")
+    {
+        bench.hub.ack_bulk = false;
+        REQUIRE(bench.camera.send_event("{\"evtId\":4}", bench.now_ms));
+        bench.run(30);
+        CHECK(bench.hub.event_frames.size() > 1);
+        CHECK(bench.hub.event_frames[0].seq == bench.hub.event_frames[1].seq);
+    }
+
+    SUBCASE("periodic battery events with the battery fault's value")
+    {
+        Faults faults;
+        faults.battery_event_ms = 1000;
+        faults.battery_percent = 15;
+        bench.camera.set_faults(faults);
+        bench.run(350);
+        REQUIRE(bench.hub.event_frames.size() >= 3);
+        const auto &payload = bench.hub.event_frames.back().payload;
+        CHECK(std::string(payload.begin() + 20, payload.end() - 1) ==
+              "{\"evtId\":2,\"percent\":15}");
+        // Their own sequence on channel 6, counting from 0.
+        CHECK(bench.hub.event_frames[0].seq == 0);
+        CHECK(bench.hub.event_frames[1].seq == 1);
+    }
+}
+
+TEST_CASE("camera mock: hasMore and totalCount in the media list (#519)")
+{
+    const camera::artemis::Aes128 cipher = camera::artemis::command_cipher();
+    const std::string page0 = add_paging_fields(
+        media_list_page(cipher, 90, 0, 45), 90, 0, 45, true, true);
+    CHECK(page0.find("\"hasMore\":true") != std::string::npos);
+    CHECK(page0.find("\"totalCount\":90") != std::string::npos);
+    CHECK(page0.back() == '}');
+    const std::string page1 = add_paging_fields(
+        media_list_page(cipher, 90, 1, 45), 90, 1, 45, true, false);
+    CHECK(page1.find("\"hasMore\":false") != std::string::npos);
+    CHECK(page1.find("totalCount") == std::string::npos);
+    camera::artemis::MediaList list;
+    REQUIRE(camera::artemis::parse_media_list(page0, list));
+    CHECK(list.files.size() == 45);
+
+    Bench bench;
+    bench.discover_and_login();
+    Faults faults;
+    faults.list_total_count = true;
+    bench.camera.set_faults(faults);
+    bench.hub.command(2,
+                      "{\"cmdId\":768,\"itemCntPerPage\":45,\"pageNo\":0,"
+                      "\"token\":" +
+                          std::to_string(fixtures::kCapturedToken) + "}",
+                      bench.now_ms);
+    bench.run(30);
+    REQUIRE(bench.hub.responses.size() == 2);
+    CHECK(bench.hub.responses[1].find("\"totalCount\":90") !=
+          std::string::npos);
+}
+
+TEST_CASE("camera mock: photo download header after huntcam (#520)")
+{
+    const Identity identity;
+    const auto record = download_record(identity, 100, 36, 0x12345678, 1000);
+    const std::uint8_t *h = record.data() + 20;
+    camera::artemis::MediaRecordHeader header;
+    std::size_t offset = 0;
+    std::size_t size = 0;
+    REQUIRE(camera::artemis::parse_media_record(h, record.size() - 20, header,
+                                                offset, size));
+    CHECK(header.dir_num == 100);
+    CHECK(header.media_num == 36);
+    CHECK(size == 1000);
+    // dir, num and size repeated at 0x28; mediaId at 0x30; one chunk.
+    CHECK(std::equal(h + 0x20, h + 0x28, h + 0x28));
+    CHECK((h[0x30] | h[0x31] << 8 | h[0x32] << 16 |
+           static_cast<std::uint32_t>(h[0x33]) << 24) == 0x12345678u);
+    CHECK(h[0x34] == 1);
+    CHECK(h[0x35] == 0);
+
+    Bench bench;
+    bench.discover_and_login();
+    camera::artemis::MediaList list;
+    REQUIRE(camera::artemis::parse_media_list(
+        decrypt(fixtures::kMediaListPage0Response), list));
+    Faults faults;
+    faults.wrong_media_id = true;
+    bench.camera.set_faults(faults);
+    bench.hub.command(2,
+                      camera::artemis::build_download_request(
+                          list.files[0], fixtures::kCapturedToken),
+                      bench.now_ms);
+    bench.run(60);
+    REQUIRE(bench.hub.records.size() == 1);
+    CHECK(bench.hub.records[0].header.media_num == list.files[0].num);
+}
+
+TEST_CASE("camera mock: playback frame type, end frame and H.265 flag "
+          "(#516, #518)")
+{
+    const camera::artemis::Aes128 cipher = camera::artemis::command_cipher();
+    PlaybackExtras extras;
+    extras.frame_number = 7;
+    extras.frame_type = kFrameTypeStart;
+    const auto first = playback_record(cipher, true, true, 0, 5, 500, extras);
+    const std::uint8_t *h = first.data() + 20;
+    CHECK(h[0] == 7);
+    CHECK(h[24] == 1);
+    CHECK(h[40] == 2);
+    CHECK(h[52] == 1);
+    CHECK(h[53] == 0);
+
+    const auto end = playback_end_record(4000, 5, 100, true);
+    REQUIRE(end.size() == 20 + 108);
+    CHECK(end[8] == 4);
+    CHECK(end[16] == 108);
+    const std::uint8_t *body = end.data() + 20;
+    // No video or audio data; frame type 4, the session, the H.265 flag.
+    CHECK(body[16] == 0);
+    CHECK(body[20] == 0);
+    CHECK(body[40] == 4);
+    CHECK(body[48] == 5);
+    CHECK(body[53] == 1);
 }

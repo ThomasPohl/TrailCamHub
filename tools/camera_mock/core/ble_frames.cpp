@@ -76,6 +76,19 @@ std::vector<std::uint8_t> credentials_frame(const std::string &ssid,
     return out;
 }
 
+std::vector<std::uint8_t> refusal_frame(int ret)
+{
+    const std::string json = "{\"ret\":" + std::to_string(ret) + "}";
+    std::vector<std::uint8_t> out(kFrameHeader,
+                                  kFrameHeader + sizeof(kFrameHeader));
+    const std::uint32_t length = static_cast<std::uint32_t>(json.size());
+    for (int shift = 0; shift < 32; shift += 8) {
+        out.push_back(static_cast<std::uint8_t>(length >> shift));
+    }
+    out.insert(out.end(), json.begin(), json.end());
+    return out;
+}
+
 std::vector<std::vector<std::uint8_t>>
 split_notifications(const std::vector<std::uint8_t> &frame, std::size_t chunk)
 {

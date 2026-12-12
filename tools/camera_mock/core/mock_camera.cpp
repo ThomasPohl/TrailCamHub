@@ -18,6 +18,8 @@ constexpr std::size_t kArtemisHeaderSize = 20;
 constexpr std::uint8_t kArtemisSignature[8] = {'A', 'R', 'T', 'E',
                                                'M', 'I', 'S', 0};
 constexpr std::uint32_t kMsgResponse = 3;
+// Channel of the camera's events (docs/protocol.md §8).
+constexpr std::uint8_t kEventChannel = 0x06;
 
 // Bootstrap key of the PRE_LOGIN packet, published by pi_trailcam
 // (docs/protocol-analysis.md).
@@ -183,6 +185,84 @@ std::vector<std::uint8_t> media_record(const Identity &identity,
                                  file.data(), file.size());
 }
 
+std::vector<std::uint8_t>
+download_record_for_file(const Identity &identity, std::int64_t dir_num,
+                         std::int64_t media_num, std::int64_t media_id,
+                         const std::uint8_t *file, std::size_t file_size)
+{
+    std::vector<std::uint8_t> out = media_record_for_file(
+        identity, dir_num, media_num, media_id, file, file_size);
+    std::uint8_t *header = out.data() + kArtemisHeaderSize;
+    // dir, num and size again at 0x28, the mediaId at 0x30, one chunk.
+    std::memcpy(header + 0x28, header + 0x20, 8);
+    for (int i = 0; i < 4; i++) {
+        header[0x30 + i] = static_cast<std::uint8_t>(
+            static_cast<std::uint32_t>(media_id) >> (8 * i));
+    }
+    header[0x34] = 1;
+    header[0x35] = 0;
+    return out;
+}
+
+std::vector<std::uint8_t> download_record(const Identity &identity,
+                                          std::int64_t dir_num,
+                                          std::int64_t media_num,
+                                          std::int64_t media_id,
+                                          std::size_t file_size)
+{
+    const std::vector<std::uint8_t> thumb =
+        media_record(identity, dir_num, media_num, media_id, file_size);
+    const std::size_t at = kArtemisHeaderSize + 72;
+    return download_record_for_file(identity, dir_num, media_num, media_id,
+                                    thumb.data() + at, thumb.size() - at);
+}
+
+std::vector<std::uint8_t> event_record(std::uint32_t sequence,
+                                       const std::string &json)
+{
+    std::vector<std::uint8_t> out(
+        kArtemisSignature, kArtemisSignature + sizeof(kArtemisSignature));
+    append_u32_le(out, 9);
+    append_u32_le(out, sequence);
+    append_u32_le(out, static_cast<std::uint32_t>(json.size() + 1));
+    out.insert(out.end(), json.begin(), json.end());
+    out.push_back(0);
+    return out;
+}
+
+std::string event_json(const std::vector<std::string> &args, std::string &error)
+{
+    const char *usage =
+        "usage: event battery <0-100> | poweroff | lowbattery | ota <0-100>";
+    if (args.empty()) {
+        error = usage;
+        return "";
+    }
+    const std::string &what = args[0];
+    if (args.size() == 1 && what == "poweroff") {
+        return "{\"evtId\":3}";
+    }
+    if (args.size() == 1 && what == "lowbattery") {
+        return "{\"evtId\":4}";
+    }
+    if (args.size() == 2 && (what == "battery" || what == "ota")) {
+        const std::string &arg = args[1];
+        bool digits = !arg.empty() && arg.size() <= 3;
+        for (char c : arg) {
+            digits = digits && c >= '0' && c <= '9';
+        }
+        if (!digits || std::stoi(arg) > 100) {
+            error = what + " takes a percentage, 0-100";
+            return "";
+        }
+        return what == "battery"
+                   ? "{\"evtId\":2,\"percent\":" + arg + "}"
+                   : "{\"evtId\":6,\"progressPercent\":" + arg + "}";
+    }
+    error = usage;
+    return "";
+}
+
 namespace
 {
 
@@ -323,6 +403,28 @@ std::string media_list_page(const camera::artemis::Aes128 &cipher,
            "\"cmdId\":768}";
 }
 
+std::string add_paging_fields(const std::string &page, std::size_t count,
+                              int page_no, int per_page, bool has_more,
+                              bool total_count)
+{
+    const std::size_t at = page.rfind('}');
+    if (at == std::string::npos || (!has_more && !total_count)) {
+        return page;
+    }
+    std::string fields;
+    if (has_more) {
+        const bool more = page_no >= 0 && per_page > 0 &&
+                          (static_cast<std::size_t>(page_no) + 1) *
+                                  static_cast<std::size_t>(per_page) <
+                              count;
+        fields += std::string(",\"hasMore\":") + (more ? "true" : "false");
+    }
+    if (total_count) {
+        fields += ",\"totalCount\":" + std::to_string(count);
+    }
+    return page.substr(0, at) + fields + page.substr(at);
+}
+
 bool Identity::operator==(const Identity &other) const
 {
     return std::memcmp(dev_id, other.dev_id, sizeof(dev_id)) == 0;
@@ -398,9 +500,12 @@ std::string patch_identity(const std::string &json, const Identity &identity)
 bool apply_fault_command(Faults &faults, const std::vector<std::string> &args,
                          std::string &error)
 {
-    const char *usage = "usage: fault off | drop <0-100> | dup <0-100> | "
-                        "lateack <ms> | mute on|off | battery <0-100>|off | "
-                        "sdfree <MB>|off | abort <frames>|off";
+    const char *usage =
+        "usage: fault off | drop <0-100> | dup <0-100> | lateack <ms> | "
+        "mute on|off | battery <0-100>|off | sdfree <MB>|off | "
+        "abort <frames>|off | ble ok|battery|wifi|poweroff | "
+        "paging hasmore|total|both|off | events <s>|off | endframe on|off | "
+        "h265 on|off | wrongid on|off";
     if (args.empty()) {
         error = usage;
         return false;
@@ -446,12 +551,46 @@ bool apply_fault_command(Faults &faults, const std::vector<std::string> &args,
             return false;
         }
         next.ack_delay_ms = number;
-    } else if (what == "mute") {
+    } else if (what == "mute" || what == "endframe" || what == "h265" ||
+               what == "wrongid") {
         if (arg != "on" && arg != "off") {
-            error = "usage: fault mute on|off";
+            error = "usage: fault " + what + " on|off";
             return false;
         }
-        next.mute = arg == "on";
+        (what == "mute"       ? next.mute
+         : what == "endframe" ? next.playback_end_frame
+         : what == "h265"     ? next.playback_h265
+                              : next.wrong_media_id) = arg == "on";
+    } else if (what == "ble") {
+        if (arg == "ok") {
+            next.ble_ret = 0;
+        } else if (arg == "battery") {
+            next.ble_ret = -1;
+        } else if (arg == "wifi") {
+            next.ble_ret = -2;
+        } else if (arg == "poweroff") {
+            next.ble_ret = -4;
+        } else {
+            error = "usage: fault ble ok|battery|wifi|poweroff";
+            return false;
+        }
+    } else if (what == "paging") {
+        if (arg != "hasmore" && arg != "total" && arg != "both" &&
+            arg != "off") {
+            error = "usage: fault paging hasmore|total|both|off";
+            return false;
+        }
+        next.list_has_more = arg == "hasmore" || arg == "both";
+        next.list_total_count = arg == "total" || arg == "both";
+    } else if (what == "events") {
+        if (arg == "off") {
+            next.battery_event_ms = 0;
+        } else if (number < 1 || number > 3600) {
+            error = "events takes an interval in seconds (1-3600) or off";
+            return false;
+        } else {
+            next.battery_event_ms = number * 1000;
+        }
     } else if (what == "battery" || what == "sdfree") {
         int &field = what == "battery" ? next.battery_percent : next.sd_free_mb;
         if (arg == "off") {
@@ -502,6 +641,28 @@ std::string describe(const Faults &faults)
     if (faults.abort_after_frames > 0) {
         add("bulk records stop after " +
             std::to_string(faults.abort_after_frames) + " frames");
+    }
+    if (faults.ble_ret != 0) {
+        add("BLE ret " + std::to_string(faults.ble_ret));
+    }
+    if (faults.list_has_more) {
+        add("media list with hasMore");
+    }
+    if (faults.list_total_count) {
+        add("media list with totalCount");
+    }
+    if (faults.battery_event_ms > 0) {
+        add("battery event every " +
+            std::to_string(faults.battery_event_ms / 1000) + " s");
+    }
+    if (faults.playback_end_frame) {
+        add("playback ends with frame type 4");
+    }
+    if (faults.playback_h265) {
+        add("playback flagged H.265");
+    }
+    if (faults.wrong_media_id) {
+        add("photo download with another mediaId");
     }
     return out;
 }
@@ -698,11 +859,10 @@ std::size_t playback_frame_count(std::int64_t duration_ms)
                : 100;
 }
 
-std::vector<std::uint8_t> playback_record(const camera::artemis::Aes128 &cipher,
-                                          bool video, bool key_frame,
-                                          std::uint32_t pts_ms,
-                                          std::uint32_t session_no,
-                                          std::size_t data_size)
+std::vector<std::uint8_t>
+playback_record(const camera::artemis::Aes128 &cipher, bool video,
+                bool key_frame, std::uint32_t pts_ms, std::uint32_t session_no,
+                std::size_t data_size, const PlaybackExtras &extras)
 {
     // Filler without zero bytes, so that it never forms a start code.
     std::uint32_t seed = pts_ms + 1;
@@ -782,6 +942,12 @@ std::vector<std::uint8_t> playback_record(const camera::artemis::Aes128 &cipher,
         put(32, 1080);
     }
     put(48, session_no);
+    put(0, static_cast<std::uint32_t>(extras.frame_number));
+    put(4, static_cast<std::uint32_t>(extras.frame_number >> 32));
+    header[24] = video && key_frame ? 1 : 0;
+    header[40] = extras.frame_type;
+    header[52] = 1;
+    header[53] = extras.h265 ? 1 : 0;
 
     std::vector<std::uint8_t> out(
         kArtemisSignature, kArtemisSignature + sizeof(kArtemisSignature));
@@ -790,6 +956,35 @@ std::vector<std::uint8_t> playback_record(const camera::artemis::Aes128 &cipher,
     append_u32_le(out, static_cast<std::uint32_t>(header.size() + data.size()));
     out.insert(out.end(), header.begin(), header.end());
     out.insert(out.end(), data.begin(), data.end());
+    return out;
+}
+
+std::vector<std::uint8_t> playback_end_record(std::uint32_t pts_ms,
+                                              std::uint32_t session_no,
+                                              std::uint64_t frame_number,
+                                              bool h265)
+{
+    std::vector<std::uint8_t> header(108, 0);
+    const auto put = [&header](std::size_t at, std::uint32_t value) {
+        for (int i = 0; i < 4; i++) {
+            header[at + i] = static_cast<std::uint8_t>(value >> (8 * i));
+        }
+    };
+    put(0, static_cast<std::uint32_t>(frame_number));
+    put(4, static_cast<std::uint32_t>(frame_number >> 32));
+    put(8, pts_ms);
+    put(28, 1920);
+    put(32, 1080);
+    header[40] = kFrameTypeEnd;
+    put(48, session_no);
+    header[52] = 1;
+    header[53] = h265 ? 1 : 0;
+    std::vector<std::uint8_t> out(
+        kArtemisSignature, kArtemisSignature + sizeof(kArtemisSignature));
+    append_u32_le(out, 4);
+    append_u32_le(out, 0);
+    append_u32_le(out, static_cast<std::uint32_t>(header.size()));
+    out.insert(out.end(), header.begin(), header.end());
     return out;
 }
 
@@ -884,6 +1079,17 @@ bool Camera::handle_packet(const std::uint8_t *bytes, std::size_t size,
         handle_data(packet.payload, packet.payload_size, packet.index, now_ms);
         break;
     case Kind::ack:
+        if (packet.channel == kEventChannel) {
+            for (std::uint16_t seq : packet.acked) {
+                for (auto it = event_tx_.begin(); it != event_tx_.end(); ++it) {
+                    if (it->sent && it->index == seq) {
+                        event_tx_.erase(it);
+                        break;
+                    }
+                }
+            }
+            break;
+        }
         if (packet.channel != 0) {
             for (std::uint16_t seq : packet.acked) {
                 for (auto it = bulk_tx_.begin(); it != bulk_tx_.end(); ++it) {
@@ -964,11 +1170,44 @@ void Camera::poll(std::int64_t now_ms)
     }
     refill_playback(now_ms);
     flush_bulk(now_ms);
+    for (Outgoing &out : event_tx_) {
+        if (now_ms - out.last_sent_ms >= options_.retransmit_ms) {
+            send_data(out.packet);
+            out.last_sent_ms = now_ms;
+        }
+    }
+    if (logged_in_ && faults_.battery_event_ms > 0 &&
+        now_ms - last_battery_event_ms_ >= faults_.battery_event_ms) {
+        last_battery_event_ms_ = now_ms;
+        const int percent =
+            faults_.battery_percent >= 0 ? faults_.battery_percent : 100;
+        send_event("{\"evtId\":2,\"percent\":" + std::to_string(percent) + "}",
+                   now_ms);
+    }
     if (now_ms - last_alive_ms_ >= options_.alive_interval_ms) {
         send(wire::control(wire::kAlive));
         last_alive_ms_ = now_ms;
         stats_.alive_sent++;
     }
+}
+
+bool Camera::send_event(const std::string &json, std::int64_t now_ms)
+{
+    if (state_ != State::session) {
+        return false;
+    }
+    const std::vector<std::uint8_t> record = event_record(++event_count_, json);
+    Outgoing out;
+    out.index = next_event_seq_++;
+    out.packet =
+        wire::bulk(kEventChannel, out.index, record.data(), record.size());
+    out.sent = true;
+    out.last_sent_ms = now_ms;
+    send_data(out.packet);
+    event_tx_.push_back(std::move(out));
+    stats_.events++;
+    log(LogLevel::info, "Event " + json);
+    return true;
 }
 
 void Camera::close()
@@ -994,6 +1233,10 @@ void Camera::start_session(std::int64_t now_ms)
     next_rx_index_ = 0;
     tx_.clear();
     bulk_tx_.clear();
+    event_tx_.clear();
+    next_event_seq_ = 0;
+    event_count_ = 0;
+    last_battery_event_ms_ = now_ms;
     playing_ = false;
     play_stream_.clear();
     late_acks_.clear();
@@ -1010,6 +1253,7 @@ void Camera::end_session(const char *reason)
     logged_in_ = false;
     tx_.clear();
     bulk_tx_.clear();
+    event_tx_.clear();
     playing_ = false;
     play_stream_.clear();
     late_acks_.clear();
@@ -1153,19 +1397,24 @@ void Camera::handle_request(const std::uint8_t *bytes, std::size_t size,
                        per_page, fixtures::kCapturedItemsPerPage));
         }
         // After a format the card is empty.
+        const bool paging_fields =
+            faults_.list_has_more || faults_.list_total_count;
         const fixtures::CapturedResponse *page =
-            formatted_ || options_.media_count != kCapturedMediaCount
+            formatted_ || options_.media_count != kCapturedMediaCount ||
+                    paging_fields
                 ? nullptr
                 : captured_page(static_cast<int>(page_no));
         if (page != nullptr) {
             respond(message.app_sequence, page->base64, page->padding, now_ms);
         } else {
-            const std::string json =
-                formatted_ || options_.media_count == 0
+            const std::size_t count = formatted_ ? 0 : options_.media_count;
+            const std::string json = add_paging_fields(
+                count == 0
                     ? empty_media_list_page(static_cast<int>(page_no))
-                    : media_list_page(cipher_, options_.media_count,
-                                      static_cast<int>(page_no),
-                                      static_cast<int>(per_page));
+                    : media_list_page(cipher_, count, static_cast<int>(page_no),
+                                      static_cast<int>(per_page)),
+                count, static_cast<int>(page_no), static_cast<int>(per_page),
+                faults_.list_has_more, faults_.list_total_count);
             respond(message.app_sequence,
                     camera::artemis::encode(cipher_, json),
                     fixtures::kCapturedPadding, now_ms);
@@ -1356,7 +1605,17 @@ void Camera::refill_playback(std::int64_t now_ms)
     while ((playing_ || !play_stream_.empty()) && bulk_tx_.size() < kQueued) {
         if (play_stream_.size() < wire::kMaxDataPayload) {
             if (play_frame_ >= play_frames_) {
-                // The last bytes, then the camera just stops sending.
+                // The last bytes, then the camera just stops sending; with
+                // the end-frame fault a record of frame type 4 comes last.
+                if (playing_ && faults_.playback_end_frame) {
+                    const auto end = playback_end_record(
+                        static_cast<std::uint32_t>(play_frames_) *
+                            kPlaybackFrameMs,
+                        play_session_, play_frames_, faults_.playback_h265);
+                    play_stream_.insert(play_stream_.end(), end.begin(),
+                                        end.end());
+                    stats_.playback_records++;
+                }
                 playing_ = false;
                 if (play_stream_.empty()) {
                     break;
@@ -1368,8 +1627,12 @@ void Camera::refill_playback(std::int64_t now_ms)
                 const bool key = i % 25 == 0;
                 const std::size_t video_size =
                     key ? 9000 : 1500 + (i % 5) * 400;
-                const auto video = playback_record(cipher_, true, key, pts,
-                                                   play_session_, video_size);
+                PlaybackExtras extras;
+                extras.frame_number = i;
+                extras.frame_type = i == 0 ? kFrameTypeStart : 0;
+                extras.h265 = faults_.playback_h265;
+                const auto video = playback_record(
+                    cipher_, true, key, pts, play_session_, video_size, extras);
                 play_stream_.insert(play_stream_.end(), video.begin(),
                                     video.end());
                 stats_.playback_records++;
@@ -1457,12 +1720,24 @@ void Camera::handle_media(std::int64_t cmd_id, const std::string &request,
         thumbnail ? options_.thumbnail_jpeg : options_.photo_jpeg;
     const std::size_t jpeg_size =
         thumbnail ? options_.thumbnail_jpeg_size : options_.photo_jpeg_size;
+    if (thumbnail) {
+        queue_bulk_record(
+            0x04,
+            jpeg != nullptr && jpeg_size > 0
+                ? media_record_for_file(identity_, dir_num, media_num, media_id,
+                                        jpeg, jpeg_size)
+                : media_record(identity_, dir_num, media_num, media_id, size),
+            now_ms);
+        return;
+    }
+    const std::int64_t record_id =
+        faults_.wrong_media_id ? media_id + 1 : media_id;
     queue_bulk_record(
-        thumbnail ? 0x04 : 0x03,
+        0x03,
         jpeg != nullptr && jpeg_size > 0
-            ? media_record_for_file(identity_, dir_num, media_num, media_id,
-                                    jpeg, jpeg_size)
-            : media_record(identity_, dir_num, media_num, media_id, size),
+            ? download_record_for_file(identity_, dir_num, media_num, record_id,
+                                       jpeg, jpeg_size)
+            : download_record(identity_, dir_num, media_num, record_id, size),
         now_ms);
 }
 
