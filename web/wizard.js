@@ -609,6 +609,8 @@
           finish(match[1]);
         } else if ((match = line.match(/^TCH EVENT uplink failed (.*)$/))) {
           problems.push(match[1]);
+        } else if ((match = line.match(/^TCH EVENT camera \d+ (battery-low|powered-off) /))) {
+          problems.push(match[1] === "battery-low" ? "the camera's battery is too low" : "the camera is turned off");
         }
       };
       const finish = (result) => {

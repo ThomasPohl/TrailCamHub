@@ -87,6 +87,9 @@ typedef enum {
     SESSION_CAMERA_NO_CARD,
     /* Found over BLE, but not read after all attempts. */
     SESSION_CAMERA_FAILED,
+    /* It refused to turn its Wi-Fi on: battery too low, or turned off. */
+    SESSION_CAMERA_BATTERY_LOW,
+    SESSION_CAMERA_POWERED_OFF,
 } session_camera_result_t;
 
 /* Cameras per scan whose results the status keeps (Kconfig maximum). */
@@ -94,7 +97,8 @@ typedef enum {
 
 typedef struct {
     session_camera_result_t result;
-    /* Stable name: "read", "partial", "no-card" or "failed". */
+    /* Stable name: "read", "partial", "no-card", "failed", "battery-low" or
+     * "powered-off". */
     const char *result_name;
     /* Advertised BLE name, e.g. "TC100_ED3B" ("unknown" if none). */
     char name[32];

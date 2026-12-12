@@ -147,6 +147,8 @@ Result Fsm::camera_ended(CameraResult result, std::uint32_t actions)
         no_card_ = true;
         break;
     case CameraResult::failed:
+    case CameraResult::battery_low:
+    case CameraResult::powered_off:
     case CameraResult::none:
         break;
     }
@@ -252,6 +254,22 @@ Result Fsm::handle(Event event)
                 return cameras_finished(kPauseBle);
             }
             return camera_failed(kPauseBle);
+        }
+        if (event == Event::camera_battery_low ||
+            event == Event::camera_powered_off) {
+            // Another attempt in this cycle would get the same answer.
+            camera_found_ = true;
+            searching_next_ = false;
+            return camera_ended(event == Event::camera_battery_low
+                                    ? CameraResult::battery_low
+                                    : CameraResult::powered_off,
+                                kCancelTimer | kPauseBle);
+        }
+        if (event == Event::camera_wifi_failed) {
+            // The app tries once more after 20 s: the retry delay.
+            camera_found_ = true;
+            searching_next_ = false;
+            return camera_failed(kCancelTimer | kPauseBle);
         }
         if (event == Event::stop_requested) {
             return stop(kCancelTimer | kPauseBle);
@@ -399,6 +417,12 @@ const char *to_string(Event event)
         return "uplink done";
     case Event::timeout:
         return "timeout";
+    case Event::camera_battery_low:
+        return "camera battery too low";
+    case Event::camera_powered_off:
+        return "camera turned off";
+    case Event::camera_wifi_failed:
+        return "camera Wi-Fi failed";
     }
     return "unknown";
 }
@@ -416,6 +440,10 @@ const char *to_string(CameraResult result)
         return "no-card";
     case CameraResult::failed:
         return "failed";
+    case CameraResult::battery_low:
+        return "battery-low";
+    case CameraResult::powered_off:
+        return "powered-off";
     }
     return "none";
 }

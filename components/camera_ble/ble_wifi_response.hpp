@@ -12,6 +12,21 @@
 namespace camera::ble
 {
 
+// What the `ret` of the camera's Wi-Fi answer says (docs/protocol.md §2.3,
+// #517). The codes other than 0 come from huntcam's notes on the TrailCam Go
+// app and were not seen on our camera yet.
+enum class WifiAnswer : std::uint8_t {
+    ok,           // 0: the credentials follow
+    battery_low,  // -1: battery too low to turn the Wi-Fi on
+    wifi_failed,  // -2: the camera could not start its Wi-Fi
+    powered_off,  // -4: the camera is turned off
+    other,        // any other code
+};
+
+WifiAnswer classify_wifi_ret(int ret);
+// "battery too low", "Wi-Fi failed", "powered off", "unknown code".
+const char *wifi_answer_text(WifiAnswer answer);
+
 class WifiResponseAssembler
 {
   public:

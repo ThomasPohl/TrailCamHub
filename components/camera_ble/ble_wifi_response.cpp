@@ -3,6 +3,39 @@
 namespace camera::ble
 {
 
+WifiAnswer classify_wifi_ret(int ret)
+{
+    switch (ret) {
+    case 0:
+        return WifiAnswer::ok;
+    case -1:
+        return WifiAnswer::battery_low;
+    case -2:
+        return WifiAnswer::wifi_failed;
+    case -4:
+        return WifiAnswer::powered_off;
+    default:
+        return WifiAnswer::other;
+    }
+}
+
+const char *wifi_answer_text(WifiAnswer answer)
+{
+    switch (answer) {
+    case WifiAnswer::ok:
+        return "ok";
+    case WifiAnswer::battery_low:
+        return "battery too low";
+    case WifiAnswer::wifi_failed:
+        return "Wi-Fi failed";
+    case WifiAnswer::powered_off:
+        return "powered off";
+    case WifiAnswer::other:
+        break;
+    }
+    return "unknown code";
+}
+
 void WifiResponseAssembler::reset()
 {
     size_ = 0;

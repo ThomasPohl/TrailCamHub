@@ -755,3 +755,52 @@ TEST_CASE("camera results have stable names")
     CHECK(std::string(to_string(CameraResult::no_card)) == "no-card");
     CHECK(std::string(to_string(CameraResult::failed)) == "failed");
 }
+
+TEST_CASE("a camera refusing its Wi-Fi is not retried (#517)")
+{
+    for (Event refusal :
+         {Event::camera_battery_low, Event::camera_powered_off}) {
+        Fsm fsm(kConfig);
+        fsm.handle(Event::scan_requested);
+        const Result result = fsm.handle(refusal);
+        CHECK(result.next == State::idle);
+        CHECK(result.outcome == Outcome::camera_unreachable);
+        CHECK(result.camera_result == (refusal == Event::camera_battery_low
+                                           ? CameraResult::battery_low
+                                           : CameraResult::powered_off));
+        CHECK(has(result, kPauseBle));
+        CHECK(has(result, kCancelTimer));
+        // No backoff, no second attempt.
+        CHECK(fsm.cameras_done() == 1);
+    }
+    CHECK(std::string(to_string(CameraResult::battery_low)) == "battery-low");
+    CHECK(std::string(to_string(CameraResult::powered_off)) == "powered-off");
+}
+
+TEST_CASE("with several cameras a refusal goes on with the next (#517)")
+{
+    Fsm fsm(kMulti);
+    fsm.handle(Event::scan_requested);
+    Result result = fsm.handle(Event::camera_battery_low);
+    CHECK(result.next == State::ble_activation);
+    CHECK(has(result, kExcludeCamera));
+    CHECK(has(result, kResumeBle));
+    CHECK(result.camera_result == CameraResult::battery_low);
+    CHECK(fsm.searching_next());
+}
+
+TEST_CASE("a camera whose Wi-Fi failed is retried after the delay (#517)")
+{
+    Fsm fsm(kConfig);
+    fsm.handle(Event::scan_requested);
+    Result result = fsm.handle(Event::camera_wifi_failed);
+    CHECK(result.next == State::backoff);
+    CHECK(result.timer_ms == 5000);
+    CHECK(has(result, kPauseBle));
+    result = fsm.handle(Event::timeout);
+    CHECK(result.next == State::ble_activation);
+    CHECK(fsm.attempt() == 2);
+    // Refusals only count while the camera is being woken.
+    fsm.handle(Event::credentials_received);
+    CHECK_FALSE(fsm.handle(Event::camera_battery_low).handled);
+}
