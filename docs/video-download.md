@@ -23,7 +23,17 @@ The frames arrive on bulk subtype `0x02` with a running 16-bit sequence and are 
 | 28, 32 | width, height (0 for audio) |
 | 48 | `sessionNo` of the 769 request |
 
-In every 0x1000-byte page of the data, the first 0x60 bytes are AES-128-CBC encrypted with the command key `xs38nul7cqf7m1va` and a zero IV, each page on its own; a page with fewer than 0x60 bytes left stays plain. Decrypted video data is H.264 in Annex-B form (start codes), audio data AAC with ADTS headers. The app drops a marker frame that starts with `00 00 00 01 01`. The camera does not mark the end of the stream; it stops sending, and the app stops it with 770. A preview stream on subtype `0x03` (low-resolution track) is ignored.
+huntcam ([`udp-protocol.md`](udp-protocol.md) §9) names more fields of this header **[tentative]**; its offsets count from the start of the ARTEMIS header, the ones here are 20 less:
+
+| Offset | Field (huntcam) |
+|---|---|
+| 0 | frame number |
+| 24 | key-frame flag |
+| 40 | frame type: 2 start, 3 seek, **4 end of the playback** |
+| 52 | encryption flag |
+| 53 | H.265 flag (the firmware and `mp4_mux` assume H.264) |
+
+In every 0x1000-byte page of the data, the first 0x60 bytes are AES-128-CBC encrypted with the command key `xs38nul7cqf7m1va` and a zero IV, each page on its own; a page with fewer than 0x60 bytes left stays plain. Decrypted video data is H.264 in Annex-B form (start codes), audio data AAC with ADTS headers. The app drops a marker frame that starts with `00 00 00 01 01`. The camera does not mark the end of the stream in a way we have seen; it stops sending, and the app stops it with 770. huntcam ends a playback on a frame of type 4 (offset 40 above) **[tentative]**. A preview stream on subtype `0x03` (low-resolution track) is ignored.
 
 ## Firmware implementation
 

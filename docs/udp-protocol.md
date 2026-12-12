@@ -217,6 +217,7 @@ and no total is reported. A page past the end is empty with `result` 0, so the l
 ends with a page of fewer than 45 entries. A scan reads the pages in order until then,
 or until `CAMERA_MEDIA_LIST_MAX_PAGES` (default 20) pages were read, and merges each
 page into the catalog; thumbnails and downloads are then fetched newest first.
+Other models may report `hasMore` and `totalCount` (§9).
 
 ### 5.5 Heartbeat (cmdId 525)
 Minimal body `{"cmdId":525}`, sent roughly every 3 seconds. The application sequence for
@@ -231,13 +232,15 @@ header's `PayloadLen` (total Base64 + NUL + padding) reassembles the whole messa
 is then decoded as one unit. Each fragment is individually acknowledged. A datagram can be
 ~1.6 KB, so the receive path must not assume a small MTU.
 
-### 5.7 Records the camera sends on its own (bulk subtype `0x06`) **[seen on hardware, not understood]**
+### 5.7 Records the camera sends on its own (bulk subtype `0x06`) **[seen on hardware; meaning tentative, §9]**
 Media arrive on the bulk channel (DRW frames with a non-zero subtype): `0x02` video
 stream, `0x03` photo, `0x04` thumbnail. During a scan on 2026-11-15 a TC100 also sent
 records on subtype `0x06` that the hub had not asked for: one frame each, an ARTEMIS
 header with version 9, a type counting up from 1 and 25 or 26 payload bytes, one every 2
 to 40 seconds for four minutes, starting right after a thumbnail request (cmdId 772).
-The camera repeats a frame until it is acknowledged. What they mean is open.
+The camera repeats a frame until it is acknowledged. According to huntcam, channel 6
+carries the camera's events (msgId 9, plain JSON with an `evtId`, §9), which fits
+version 9 and the short payloads; not yet checked against a logged frame.
 
 The hub acknowledges such frames and otherwise ignores them
 (`bulk_side_channel.hpp`): they are neither requested media nor progress of the
@@ -290,3 +293,70 @@ PRE_LOGIN flow works). Notes that matter for a reliable session:
   `components/session_controller/` (lifecycle).
 - Own TC100 captures (framing, discovery, ALIVE, heartbeat).
 - Public `pi_trailcam` project (command IDs, login choreography, timing observations).
+- Public [`renaudallard/huntcam`](https://github.com/renaudallard/huntcam)
+  (`docs/arlink-protocol.md`), see §9.
+
+---
+
+## 9. Notes from huntcam **[tentative]** (#513)
+
+[huntcam](https://github.com/renaudallard/huntcam) is an Android app (BSD-2-Clause)
+whose TrailCam Go driver speaks this protocol. Its notes come from a decompilation of
+TrailCam Go 2.10.12 and were checked against one camera, a WOLFANG WT09. Everything in
+this section is **[tentative]** until seen on our own hardware.
+
+huntcam counts the offsets of binary headers from the start of the ARTEMIS header; ours
+count from the end of it. Subtract 20 to compare. With that, its playback header
+(0x80 bytes) and thumbnail header (0x5C bytes) match ours field by field
+([`video-download.md`](video-download.md), `media_transfer.hpp`).
+
+**Matches what we have:** BLE frame `13 57` + message ID (u16 LE) + body length
+(u32 LE, at most 512), no checksum and no encryption; LAN search and punch (§2.3);
+device ID `LBCS-000000-CCCJJ`; no PPPP-level key on Wi-Fi cameras; the ARTEMIS header;
+command and media encryption; login, token and heartbeat 525 every 3 s; 513 with only the
+changed fields; the command IDs of §5 and [`video-download.md`](video-download.md).
+
+**BLE advertising and answer.** Manufacturer ID `0x1987`; bytes 0–5 are the MAC, bytes
+6–7 a big-endian product ID, where 4096 and above means a cellular model. The Wi-Fi
+answer's `ret`: 0 success, −1 battery too low, −2 Wi-Fi failed, −4 powered off. The app
+retries once after 20 s and does not retry after a refusal. The hub logs `ret` but does
+not tell the codes apart yet.
+
+**Bulk channels.** The DRW channel byte (our "subtype") is: 0 JSON commands and answers
+(ARTEMIS msgId 2/3), 1 live frames (msgId 0), 2 playback frames (msgId 4), 3 file
+downloads (msgId 5), 4 thumbnails (msgId 8), 6 **events** (msgId 9). That would explain
+§5.7: event records are plain NUL-terminated JSON, not Base64, keyed by `evtId`:
+
+| `evtId` | Meaning |
+|---|---|
+| 2 | battery percent |
+| 3 | camera powers off soon |
+| 4 | battery low |
+| 6 | firmware update progress |
+| 100, 101 | PTZ at its limit, calibration done |
+
+**Download header (channel 3).** After the ARTEMIS header: `mediaId` at 0x30, chunk
+count at 0x34 and chunk index at 0x35 (one byte each). The firmware reads only dir/num of
+it so far.
+
+**Media list paging.** 768 takes a `queryType` (LIST, CATEGORY_OVERVIEW,
+CATEGORY_OVERVIEW_ALL, CATEGORY_HOURLY) and optional filters; without one it lists. The
+app ends paging by `hasMore` if present, else by `totalCount`, else when a page comes back
+short (§5.4). The WT09 sends neither field, as our TC100.
+
+**Other commands** (not used by the hub):
+
+| cmdId | Meaning |
+|---|---|
+| 256 / 257 | talk start / stop |
+| 260 / 261 | live audio start / stop (no answer from a WT09) |
+| 523 | change the live stream type |
+| 1025 / 1026 | motor (PTZ) and 360° snapshot |
+| 1293 / 1294 | camera firmware update start / abort; image chunks on PPPP channel 1 as msgId 10 (not run on hardware by huntcam either) |
+
+**Timing.** The app acknowledges every DRW within 10 ms or when 17 are pending, sends
+ALIVE after 1 s without traffic and treats about 7 s of silence as the end of the session.
+It gives up on a login after 15 s and sends no `PRE_LOGIN` (§2.3).
+
+**Settings.** `recordDuration` has model-specific limits (for example 5 when
+`customName` is `FuKe`); booleans such as `osdInfoEnable` are written as 0/1.
