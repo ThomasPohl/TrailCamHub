@@ -17,6 +17,11 @@ namespace camera::artemis
 
 constexpr std::uint32_t kPlaybackRecordVersion = 4;
 constexpr std::size_t kPlaybackHeaderSize = 108;
+// Fields known from huntcam's notes (docs/protocol.md §7.7): the frame type
+// (2 start, 3 seek, 4 end of the playback) and the session number.
+constexpr std::size_t kPlaybackFrameTypeOffset = 40;
+constexpr std::size_t kPlaybackSessionOffset = 48;
+constexpr std::uint8_t kPlaybackFrameTypeEnd = 4;
 
 enum class PlaybackKind : std::uint8_t {
     video,  // data length at offset 16, width and height set
@@ -30,6 +35,7 @@ struct PlaybackFrame {
     std::uint32_t width = 0;
     std::uint32_t height = 0;
     std::uint32_t session_no = 0;
+    std::uint8_t frame_type = 0;   // offset 40, see kPlaybackFrameTypeEnd
     std::uint8_t *data = nullptr;  // points into the record payload
     std::size_t size = 0;
 };

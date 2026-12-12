@@ -24,7 +24,8 @@ constexpr std::uint32_t kVideoAdoptSessionRecords = 30;
 // -3), so the list's own value is tried first and this one as the fallback.
 constexpr std::int64_t kVideoAppFileType = 1;
 
-// The camera does not mark the end of the stream; it stops sending. True if
+// Without an end marker (frame type 4, #516) the end of the stream is when
+// the camera stops sending. True if
 // no data arrived since `last_data_us` for long enough: `frames` video frames
 // were received of the `total_frames` the camera announced (0: unknown).
 bool video_stream_ended(std::int64_t now_us, std::int64_t last_data_us,
