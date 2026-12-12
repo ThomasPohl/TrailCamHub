@@ -707,6 +707,22 @@ TEST_CASE("session: the camera announcing its power-off ends it (#515)")
     CHECK(log_has("camera powers off soon; ending the session"));
 }
 
+TEST_CASE("session: a photo record of another file is discarded (#520)")
+{
+    reset_world();
+    host_session::MockServer mock(options_with(6));
+    REQUIRE(mock.ok());
+    camera_mock::Faults faults;
+    faults.wrong_media_id = true;
+    mock.set_faults(faults);
+    const Outcome o = run_session();
+
+    // The thumbnails are stored, none of the three photos.
+    CHECK(o.stored == 6);
+    CHECK(count_files("media", ".bin") + count_files("media", ".jpg") == 0);
+    CHECK(log_has("discarding it"));
+}
+
 TEST_CASE("session: a camera that goes silent after the login times out")
 {
     reset_world();

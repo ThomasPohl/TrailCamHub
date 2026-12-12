@@ -416,7 +416,9 @@ Offsets after the ARTEMIS header; values little-endian.
 | 0x34 | 1 | chunk count (downloads) **[tentative]** |
 | 0x35 | 1 | chunk index (downloads) **[tentative]** |
 
-The firmware reads only dir/num of a download record so far (#520).
+For a download the hub checks dir/num and, if the field at 0x30 is not zero, the
+`mediaId`: a record of another file is discarded, because the camera reuses dir/num
+(#520). A chunk count above 1 is logged; only one chunk per file is handled.
 
 **Playback record** (channel 2): a 108-byte header per video or audio frame, records not
 aligned to DRW frames **[verified]**:

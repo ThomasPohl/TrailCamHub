@@ -310,6 +310,29 @@ bool CameraSession::handle_download_frame(
             finish_current_download(false, false);
             return progressed;
         }
+        // dir/num are reused by the camera; the mediaId tells the files
+        // apart (#520).
+        camera::artemis::DownloadRecordFields fields;
+        if (camera::artemis::parse_download_fields(prefix.data(), prefix.size(),
+                                                   fields)) {
+            if (camera::artemis::download_media_id_mismatch(fields,
+                                                            e.media_id)) {
+                ESP_LOGW(TAG,
+                         "Download record is for mediaId %lu, requested "
+                         "%lld (dir %lld num %lld); discarding it",
+                         (unsigned long)fields.media_id, (long long)e.media_id,
+                         (long long)e.dir_num, (long long)e.media_num);
+                finish_current_download(false, false);
+                return progressed;
+            }
+            if (fields.chunk_count > 1) {
+                ESP_LOGW(TAG,
+                         "Download record is chunk %u of %u; only one chunk "
+                         "per file is handled",
+                         (unsigned)fields.chunk_index + 1,
+                         (unsigned)fields.chunk_count);
+            }
+        }
         finish_current_download(true, false);
     }
     return progressed;
