@@ -332,3 +332,94 @@ TEST_CASE("playback decoder keeps the prefix before a short start code "
     CHECK(got.video[0] == 0xcc);
     CHECK(got.video[200] == 0);
 }
+
+TEST_CASE("playback decoder reports the camera's end marker (#516)")
+{
+    const Aes128 cipher = command_cipher();
+    std::vector<std::uint32_t> ends;
+    std::size_t video_bytes = 0;
+    PlaybackDecoder::Callbacks callbacks;
+    callbacks.accept = [](const PlaybackFrame &frame) {
+        return frame.session_no != kForeignSession;
+    };
+    callbacks.write = [&](PlaybackKind, const std::uint8_t *,
+                          std::size_t size) {
+        video_bytes += size;
+        return true;
+    };
+    callbacks.finish = [](const PlaybackDecoder::FrameInfo &, bool) {
+        return true;
+    };
+    callbacks.other = [] {};
+    callbacks.end_marker = [&](std::uint32_t session) {
+        // The data of the record came first.
+        CHECK(video_bytes > 0);
+        ends.push_back(session);
+    };
+    PlaybackDecoder decoder(cipher, callbacks);
+    const auto feed = [&](const std::vector<std::uint8_t> &rec,
+                          std::size_t piece) {
+        const std::size_t payload = rec.size() - 20;
+        REQUIRE(decoder.begin(4, 0, payload));
+        for (std::size_t at = 20; at < rec.size(); at += piece) {
+            const std::size_t n =
+                rec.size() - at < piece ? rec.size() - at : piece;
+            REQUIRE(decoder.data(rec.data() + at, n));
+        }
+        REQUIRE(decoder.end());
+    };
+
+    auto plain = frame_payload(cipher, true, 7, video_data(300, {0, 0, 0, 1}));
+    feed(record(4, plain), 1000);
+    CHECK(ends.empty());
+
+    SUBCASE("a data-less record of frame type 4, header in pieces")
+    {
+        std::vector<std::uint8_t> header(kPlaybackHeaderSize, 0);
+        header[kPlaybackFrameTypeOffset] = kPlaybackFrameTypeEnd;
+        put_u32(header, kPlaybackSessionOffset, 7);
+        feed(record(4, header), 13);
+        REQUIRE(ends.size() == 1);
+        CHECK(ends[0] == 7);
+    }
+    SUBCASE("the last frame carries type 4 itself")
+    {
+        auto last =
+            frame_payload(cipher, true, 7, video_data(200, {0, 0, 0, 1}));
+        last[kPlaybackFrameTypeOffset] = kPlaybackFrameTypeEnd;
+        feed(record(4, last), 64);
+        REQUIRE(ends.size() == 1);
+        CHECK(ends[0] == 7);
+    }
+    SUBCASE("a data-less record of another type, a skipped frame: no end")
+    {
+        std::vector<std::uint8_t> header(kPlaybackHeaderSize, 0);
+        header[kPlaybackFrameTypeOffset] = 3;
+        feed(record(4, header), 108);
+        auto foreign = frame_payload(cipher, true, kForeignSession,
+                                     video_data(200, {0, 0, 0, 1}));
+        foreign[kPlaybackFrameTypeOffset] = kPlaybackFrameTypeEnd;
+        feed(record(4, foreign), 64);
+        CHECK(ends.empty());
+    }
+    SUBCASE("a data-less end record of another session is passed on as such")
+    {
+        std::vector<std::uint8_t> header(kPlaybackHeaderSize, 0);
+        header[kPlaybackFrameTypeOffset] = kPlaybackFrameTypeEnd;
+        put_u32(header, kPlaybackSessionOffset, kForeignSession);
+        feed(record(4, header), 108);
+        REQUIRE(ends.size() == 1);
+        CHECK(ends[0] == kForeignSession);
+    }
+}
+
+TEST_CASE("parse_playback_record reads the frame type (#516)")
+{
+    const Aes128 cipher = command_cipher();
+    auto payload =
+        frame_payload(cipher, true, 3, video_data(100, {0, 0, 0, 1}));
+    payload[kPlaybackFrameTypeOffset] = 2;
+    PlaybackFrame frame;
+    REQUIRE(parse_playback_record(payload.data(), payload.size(), frame));
+    CHECK(frame.frame_type == 2);
+}

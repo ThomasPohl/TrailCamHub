@@ -59,7 +59,8 @@ bool parse_playback_record(std::uint8_t *payload, std::size_t size,
     out.pts_ms = read_u32_le(payload + 8);
     out.width = width;
     out.height = height;
-    out.session_no = read_u32_le(payload + 48);
+    out.session_no = read_u32_le(payload + kPlaybackSessionOffset);
+    out.frame_type = payload[kPlaybackFrameTypeOffset];
     out.data = payload + kPlaybackHeaderSize;
     out.size = data_size;
     return true;

@@ -425,7 +425,7 @@ aligned to DRW frames **[verified]**:
 | 20 | data length of an audio frame | [verified] |
 | 24 | key-frame flag | [tentative] |
 | 28, 32 | width, height (0 for audio) | [verified] |
-| 40 | frame type: 2 start, 3 seek, 4 end of the playback | [tentative] (#516) |
+| 40 | frame type: 2 start, 3 seek, 4 end of the playback; the hub ends the stream on 4 | [tentative] (#516) |
 | 48 | `sessionNo` of the 769 request | [verified] |
 | 52 | encryption flag | [tentative] |
 | 53 | H.265 flag; the firmware assumes H.264 | [tentative] (#518) |

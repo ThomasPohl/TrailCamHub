@@ -65,7 +65,8 @@ PlaybackDownload::PlaybackDownload(const camera::artemis::Aes128 &cipher,
                   std::size_t size) { return write_data(kind, data, size); },
            [this](const camera::artemis::PlaybackDecoder::FrameInfo &info,
                   bool marker) { return finish_frame(info, marker); },
-           [this]() { stats_.other_records++; }})
+           [this]() { stats_.other_records++; },
+           [this](std::uint32_t session_no) { note_end_marker(session_no); }})
 {
 }
 
@@ -120,6 +121,7 @@ bool PlaybackDownload::start(const camera::artemis::CatalogEntry &e,
     retried_ = false;
     total_frames_ = 0;
     last_data_us_ = 0;
+    end_marked_ = false;
     write_failed_ = false;
     camera::diag::task_load_start();
 #if CONFIG_ESP_WIFI_ENABLE_WIFI_RX_STATS
@@ -387,9 +389,27 @@ void PlaybackDownload::note_leftover_frame()
     }
 }
 
+void PlaybackDownload::note_end_marker(std::uint32_t session_no)
+{
+    if (session_no != session_.number()) {
+        ESP_LOGI(TAG, "Video: end marker of session %u ignored (stream is %u)",
+                 (unsigned)session_no, (unsigned)session_.number());
+        return;
+    }
+    if (!end_marked_) {
+        ESP_LOGI(TAG,
+                 "Video: the camera marked the end of the playback (frame "
+                 "type 4) after %u video frames",
+                 (unsigned)stats_.frames);
+    }
+    end_marked_ = true;
+}
+
 bool PlaybackDownload::stream_ended(std::int64_t now_us) const
 {
-    return camera::artemis::video_stream_ended(now_us, last_data_us_,
+    // The camera's end marker (#516); without one, it stops sending.
+    return end_marked_ ||
+           camera::artemis::video_stream_ended(now_us, last_data_us_,
                                                stats_.frames, total_frames_);
 }
 

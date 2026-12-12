@@ -48,6 +48,10 @@ class PlaybackDecoder : public PlaybackStream::RecordHandler
         // A record that is not a usable playback record (another version or
         // kind, or a header that does not match its size).
         std::function<void()> other;
+        // Optional (#516): a record of frame type 4, with or without data,
+        // is complete: the camera marks the end of the playback of
+        // `session_no`. Called after the record's data, if any.
+        std::function<void(std::uint32_t session_no)> end_marker;
     };
 
     PlaybackDecoder(const Aes128 &cipher, Callbacks callbacks);
@@ -61,9 +65,10 @@ class PlaybackDecoder : public PlaybackStream::RecordHandler
 
   private:
     enum class Mode : std::uint8_t {
-        skip,    // ignore the rest of the record
-        header,  // collecting the 108-byte header
-        data,    // passing the data on
+        skip,         // ignore the rest of the record
+        header,       // collecting the 108-byte header
+        data,         // passing the data on
+        header_only,  // a record without data: only its header is read
     };
     // How the start of a video frame is handled.
     enum class Lead : std::uint8_t {
@@ -77,6 +82,10 @@ class PlaybackDecoder : public PlaybackStream::RecordHandler
     bool output(const std::uint8_t *data, std::size_t size);
     // Decides how the start of a video frame is handled, from lead_.
     bool decide_lead(bool complete);
+    // Notes frame type 4 in header_ (end_marker_, end_session_).
+    void note_end_marker();
+    // Calls callbacks_.end_marker for a noted end marker.
+    void signal_end_marker();
 
     const Aes128 &cipher_;
     Callbacks callbacks_;
@@ -85,6 +94,9 @@ class PlaybackDecoder : public PlaybackStream::RecordHandler
     std::size_t payload_size_ = 0;
     std::uint8_t header_[kPlaybackHeaderSize] = {};
     std::size_t header_used_ = 0;
+    // The current record carries frame type 4 (end of the playback).
+    bool end_marker_ = false;
+    std::uint32_t end_session_ = 0;
 
     FrameInfo info_;
     // Position in the frame's data.

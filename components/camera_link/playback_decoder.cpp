@@ -50,7 +50,14 @@ bool PlaybackDecoder::begin(std::uint32_t version, std::uint32_t,
     lead_mode_ = Lead::deciding;
     lead_used_ = 0;
     collected_.clear();
-    // A record without data does not parse either.
+    end_marker_ = false;
+    // A record without data is no frame; its header may still mark the end
+    // of the playback (#516).
+    if (version == kPlaybackRecordVersion &&
+        payload_size == kPlaybackHeaderSize) {
+        mode_ = Mode::header_only;
+        return true;
+    }
     if (version != kPlaybackRecordVersion ||
         payload_size <= kPlaybackHeaderSize) {
         mode_ = Mode::skip;
@@ -67,6 +74,18 @@ bool PlaybackDecoder::data(const std::uint8_t *data, std::size_t size)
         switch (mode_) {
         case Mode::skip:
             return true;
+        case Mode::header_only: {
+            const std::size_t take = kPlaybackHeaderSize - header_used_ < size
+                                         ? kPlaybackHeaderSize - header_used_
+                                         : size;
+            std::memcpy(header_ + header_used_, data, take);
+            header_used_ += take;
+            if (header_used_ == kPlaybackHeaderSize) {
+                note_end_marker();
+                mode_ = Mode::skip;
+            }
+            return true;
+        }
         case Mode::header: {
             const std::size_t take = kPlaybackHeaderSize - header_used_ < size
                                          ? kPlaybackHeaderSize - header_used_
@@ -91,6 +110,7 @@ bool PlaybackDecoder::data(const std::uint8_t *data, std::size_t size)
                 mode_ = Mode::skip;
                 return true;
             }
+            note_end_marker();
             info_.frame = frame;
             mode_ = Mode::data;
             break;
@@ -139,10 +159,32 @@ bool PlaybackDecoder::data(const std::uint8_t *data, std::size_t size)
     return true;
 }
 
+void PlaybackDecoder::note_end_marker()
+{
+    if (header_[kPlaybackFrameTypeOffset] == kPlaybackFrameTypeEnd) {
+        end_marker_ = true;
+        end_session_ = static_cast<std::uint32_t>(
+            header_[kPlaybackSessionOffset] |
+            header_[kPlaybackSessionOffset + 1] << 8 |
+            header_[kPlaybackSessionOffset + 2] << 16 |
+            static_cast<std::uint32_t>(header_[kPlaybackSessionOffset + 3])
+                << 24);
+    }
+}
+
+void PlaybackDecoder::signal_end_marker()
+{
+    if (end_marker_ && callbacks_.end_marker) {
+        callbacks_.end_marker(end_session_);
+    }
+    end_marker_ = false;
+}
+
 bool PlaybackDecoder::end()
 {
     if (mode_ != Mode::data) {
         mode_ = Mode::skip;
+        signal_end_marker();
         return true;
     }
     mode_ = Mode::skip;
@@ -159,7 +201,9 @@ bool PlaybackDecoder::end()
             collected_.clear();
         }
     }
-    return ok && callbacks_.finish(info_, lead_mode_ == Lead::drop);
+    ok = ok && callbacks_.finish(info_, lead_mode_ == Lead::drop);
+    signal_end_marker();
+    return ok;
 }
 
 bool PlaybackDecoder::output(const std::uint8_t *data, std::size_t size)

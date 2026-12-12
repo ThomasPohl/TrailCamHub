@@ -171,6 +171,7 @@ class PlaybackDownload
     bool timed_write(camera::store::MediaFileWriter &file,
                      const std::uint8_t *data, std::size_t size);
     bool accept_frame(const camera::artemis::PlaybackFrame &frame);
+    void note_end_marker(std::uint32_t session_no);
     bool write_data(camera::artemis::PlaybackKind kind,
                     const std::uint8_t *data, std::size_t size);
     bool finish_frame(const camera::artemis::PlaybackDecoder::FrameInfo &info,
@@ -190,6 +191,8 @@ class PlaybackDownload
     std::int64_t file_type_ = 0;
     bool retried_ = false;
     std::int64_t total_frames_ = 0;
+    // The camera marked the end of the playback (frame type 4, #516).
+    bool end_marked_ = false;
     std::int64_t last_data_us_ = 0;
     std::int64_t drain_until_us_ = 0;
     std::int64_t started_us_ = 0;
