@@ -20,6 +20,10 @@ it. The camera time is not trusted: while the source is the camera, the login
 carries no time, and a browser, SNTP or backend time replaces it. `/api/status`
 shows `clock_set` and `clock_source`.
 
+**Without a new login [tentative] (#513):** according to huntcam, 513 with
+`utcTime` alone (local wall clock seconds) sets the camera clock during a session.
+Sending back the whole 512 answer instead would reset it. The hub does not use this.
+
 ## Media times
 
 Times that come from the camera (`time` in the media list, stored as
