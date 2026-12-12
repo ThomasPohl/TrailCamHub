@@ -158,6 +158,8 @@ class CameraSession
     bool handle_bulk_frame(int socket_fd,
                            const struct sockaddr_in *camera_address,
                            const uint8_t *packet, size_t size);
+    // A new record on the event channel 6 (#515).
+    void handle_camera_event(const uint8_t *payload, size_t size, uint16_t seq);
 
     // --- downloads ---
     void report_download_progress();

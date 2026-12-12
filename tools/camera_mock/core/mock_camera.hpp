@@ -255,6 +255,12 @@ class Camera
     // Sends an event record (event_json()) on channel 6; false outside a
     // session.
     bool send_event(const std::string &json, std::int64_t now_ms);
+    // Sends the event at the next poll() in a session (for callers without
+    // the mock's clock).
+    void queue_event(const std::string &json)
+    {
+        queued_events_.push_back(json);
+    }
 
     void set_faults(const Faults &faults)
     {
@@ -388,6 +394,7 @@ class Camera
     std::uint16_t next_event_seq_ = 0;
     std::uint32_t event_count_ = 0;
     std::int64_t last_battery_event_ms_ = 0;
+    std::vector<std::string> queued_events_;
     // ARTEMIS request being reassembled from DATA payloads.
     std::vector<std::uint8_t> request_;
     std::size_t request_size_ = 0;

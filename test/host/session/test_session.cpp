@@ -239,6 +239,17 @@ void write_signature(const char *name, const Outcome &o,
     out << signature_text(o, stats, exact);
 }
 
+// Whether a log line contains `text`.
+bool log_has(const std::string &text)
+{
+    for (const host_esp::LogLine &line : host_esp::log_lines()) {
+        if (line.text.find(text) != std::string::npos) {
+            return true;
+        }
+    }
+    return false;
+}
+
 // A mock with `media` recordings on its card.
 camera_mock::Options options_with(size_t media)
 {
@@ -657,6 +668,43 @@ TEST_CASE("session: a stop request ends it and keeps what was stored")
     CHECK(o.error == ESP_OK);
     CHECK_FALSE(o.work_completed);
     CHECK(o.stored > 0);
+}
+
+TEST_CASE("session: battery events update the camera's battery (#515)")
+{
+    reset_world();
+    host_session::MockServer mock(options_with(400));
+    REQUIRE(mock.ok());
+    camera_mock::Faults faults;
+    faults.battery_event_ms = 1000;
+    faults.battery_percent = 37;
+    mock.set_faults(faults);
+    host_session::Later stopper(3500, [] { camera_protocol_request_stop(); });
+    const Outcome o = run_session();
+    stopper.join();
+
+    CHECK(mock.stats().events >= 2);
+    // The device info said 37 % too (battery fault); the events keep it.
+    CHECK(o.battery == 37);
+    CHECK(log_has("Camera event: battery 37 %"));
+}
+
+TEST_CASE("session: the camera announcing its power-off ends it (#515)")
+{
+    reset_world();
+    host_session::MockServer mock(options_with(400));
+    REQUIRE(mock.ok());
+    host_session::Later off(1500,
+                            [&mock] { mock.send_event("{\"evtId\":3}"); });
+    const Outcome o = run_session();
+    off.join();
+
+    CHECK(mock.stats().events == 1);
+    CHECK_FALSE(o.work_completed);
+    CHECK(o.error == ESP_ERR_INVALID_RESPONSE);
+    // What was stored before is kept.
+    CHECK(o.stored > 0);
+    CHECK(log_has("camera powers off soon; ending the session"));
 }
 
 TEST_CASE("session: a camera that goes silent after the login times out")

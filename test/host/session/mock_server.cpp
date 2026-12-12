@@ -126,6 +126,12 @@ void MockServer::set_identity(const camera_mock::Identity &identity)
     camera_->set_identity(identity);
 }
 
+void MockServer::send_event(const std::string &json)
+{
+    std::lock_guard<std::mutex> guard(lock_);
+    camera_->queue_event(json);
+}
+
 void MockServer::close_session()
 {
     std::lock_guard<std::mutex> guard(lock_);

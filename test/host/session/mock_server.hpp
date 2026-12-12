@@ -40,6 +40,8 @@ class MockServer
     void set_faults(const camera_mock::Faults &faults);
     void set_identity(const camera_mock::Identity &identity);
     void close_session();
+    // Sends an event on channel 6 once the camera is in a session (#515).
+    void send_event(const std::string &json);
     camera_mock::Stats stats();
     // Lines the mock logged.
     std::string log();

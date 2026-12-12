@@ -454,9 +454,12 @@ thumbnail request. The camera repeats a frame until it is acknowledged.
 | 6 | firmware update progress |
 | 100, 101 | PTZ at its limit, calibration done |
 
-The hub acknowledges such frames, logs each once with a hex dump
-(`BULK side channel 0x06 seq …`, `bulk_side_channel.hpp`) and otherwise ignores them
-(#515).
+The hub acknowledges such frames and reads each once (`camera_event.hpp`, #515): it
+logs the event (`Camera event: battery 85 %`), takes the battery value of `evtId` 2 for
+the session result, warns on `evtId` 4 and ends the session cleanly on `evtId` 3, as a
+session that has nothing more to do. A record that is not such JSON is logged with a hex
+dump. A battery event of two digits with its NUL is 25 bytes, `100` 26 bytes: the sizes
+the TC100 sent on 2026-11-15.
 
 ---
 

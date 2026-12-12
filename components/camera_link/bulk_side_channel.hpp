@@ -3,8 +3,9 @@
 // Bulk frames the hub did not ask for. Besides the media it requests
 // (subtype 0x02 video stream, 0x03 photo, 0x04 thumbnail) the camera sends
 // small records on other subtypes on its own: a TC100 sent one 25 or 26 byte
-// record every few seconds on subtype 0x06 during a scan (2026-11-15). Their
-// meaning is not known yet. They must not be taken for requested media: such a
+// record every few seconds on subtype 0x06 during a scan (2026-11-15). Those
+// are its events (camera_event.hpp, #515), handled before this check. Side
+// records must not be taken for requested media: such a
 // record arriving between the frames of a thumbnail made the hub drop the
 // thumbnail and then wait for it for minutes, because the records kept
 // counting as progress. Pure logic, host-testable.
