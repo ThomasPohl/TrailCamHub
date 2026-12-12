@@ -29,6 +29,11 @@ struct MediaList {
     std::int64_t list_ret = 0;
     // "errorMsg"; "Success" on success, empty when absent.
     std::string error_msg;
+    // Paging fields that other models of the family report and the TC100
+    // does not (docs/protocol.md §7.4, #519): "hasMore" (true/false or 1/0)
+    // and "totalCount". -1 = not in the answer.
+    int has_more = -1;
+    std::int64_t total_count = -1;
 };
 
 // Parses a media-list response. Returns false if the mediaFiles array is
@@ -41,7 +46,7 @@ bool parse_media_list(const std::string &json, MediaList &out);
 // it is also set on success ("Success").
 bool media_list_failed(const MediaList &list);
 
-// Entries per page that the hub asks for. The camera does not report a total
+// Entries per page that the hub asks for. The TC100 does not report a total
 // ("cnt" counts the entries of the page), so a page with fewer entries is the
 // last one; a page past the end is empty.
 constexpr std::int64_t kMediaListPageSize = 45;
@@ -53,8 +58,13 @@ constexpr std::int64_t kMediaListMaxPages = 1000;
 // send_artemis_command() takes: ",\"itemCntPerPage\":45,\"pageNo\":0".
 std::string media_list_request_fields(std::int64_t page_no);
 
-// True if a page with the entries of `list` may be followed by another one.
-bool media_list_has_more(const MediaList &list);
+// True if a page with the entries of `list` may be followed by another one,
+// by the rules of the TrailCam Go app (#519): an empty page ends the list;
+// otherwise `hasMore` decides if the camera sent it, else `totalCount`
+// (against `files_so_far`, the entries read including this page; -1 =
+// unknown, then `totalCount` is not used), else a full page may have a
+// successor.
+bool media_list_has_more(const MediaList &list, std::int64_t files_so_far = -1);
 
 // One entry as text, for example
 // "type=2 dir=100 num=56 id=1828790833 time=2026-11-03T21:11:28". The type is

@@ -73,8 +73,8 @@ class ListingFlow
 };
 
 // A scan: each page is merged into the catalog on its own, so only one page
-// is held in RAM. The camera reports no total; a short or empty page ends
-// the list.
+// is held in RAM. The TC100 reports no total; a short or empty page ends
+// the list (other models: hasMore / totalCount, media_list_has_more()).
 class ScanListFlow
 {
   public:

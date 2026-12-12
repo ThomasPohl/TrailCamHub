@@ -139,3 +139,66 @@ TEST_CASE("scan list: page limit and failures")
     CHECK(step.next == ScanListFlow::Next::partial);
     CHECK_FALSE(step.page_limit);
 }
+
+namespace
+{
+// A page with paging fields as other models send them (#519).
+std::string with_fields(const std::string &page, const std::string &fields)
+{
+    return page.substr(0, page.size() - 1) + "," + fields + "}";
+}
+}  // namespace
+
+TEST_CASE("scan list: hasMore and totalCount decide when present (#519)")
+{
+    camera::artemis::MediaCatalog catalog;
+    catalog.begin_listing();
+
+    SUBCASE("hasMore false ends a full page")
+    {
+        ScanListFlow flow(20);
+        const auto step = flow.on_page(
+            with_fields(page_json(0, kFull), "\"hasMore\":false"), catalog);
+        CHECK(step.next == ScanListFlow::Next::complete);
+    }
+    SUBCASE("hasMore 1 asks on after a short page")
+    {
+        ScanListFlow flow(20);
+        const auto step = flow.on_page(
+            with_fields(page_json(0, 10), "\"hasMore\":1"), catalog);
+        CHECK(step.next == ScanListFlow::Next::request_page);
+    }
+    SUBCASE("totalCount: ends when all were read, even on a full page")
+    {
+        ScanListFlow flow(20);
+        auto step = flow.on_page(
+            with_fields(page_json(0, kFull), "\"totalCount\":50"), catalog);
+        CHECK(step.next == ScanListFlow::Next::request_page);
+        step = flow.on_page(
+            with_fields(page_json(1, 5, kFull + 1), "\"totalCount\":50"),
+            catalog);
+        CHECK(step.next == ScanListFlow::Next::complete);
+
+        ScanListFlow exact(20);
+        step = exact.on_page(
+            with_fields(page_json(0, kFull), "\"totalCount\":45"), catalog);
+        CHECK(step.next == ScanListFlow::Next::complete);
+    }
+    SUBCASE("an empty page ends the list whatever hasMore says")
+    {
+        ScanListFlow flow(20);
+        const auto step = flow.on_page(
+            with_fields(page_json(0, 0), "\"hasMore\":true"), catalog);
+        CHECK(step.next == ScanListFlow::Next::complete);
+    }
+}
+
+TEST_CASE("listing: totalCount ends the listing (#519)")
+{
+    ListingFlow flow;
+    auto step =
+        flow.on_page(with_fields(page_json(0, kFull), "\"totalCount\":45"));
+    CHECK(step.next == ListingFlow::Next::done);
+    REQUIRE_FALSE(step.lines.empty());
+    CHECK(step.lines.back().rfind("list done", 0) == 0);
+}
