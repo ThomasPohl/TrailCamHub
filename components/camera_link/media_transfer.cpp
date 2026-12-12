@@ -74,4 +74,25 @@ bool parse_media_record(const std::uint8_t *payload, std::size_t payload_size,
     return true;
 }
 
+bool parse_download_fields(const std::uint8_t *payload,
+                           std::size_t payload_size, DownloadRecordFields &out)
+{
+    out = DownloadRecordFields{};
+    if (payload == nullptr || payload_size < kMediaRecordHeaderSize)
+        return false;
+    out.media_id = static_cast<std::uint32_t>(read_u32_le(payload + 0x30));
+    out.chunk_count = payload[0x34];
+    out.chunk_index = payload[0x35];
+    return true;
+}
+
+bool download_media_id_mismatch(const DownloadRecordFields &fields,
+                                std::int64_t expected_media_id)
+{
+    return fields.media_id != 0 &&
+           static_cast<std::int64_t>(fields.media_id) !=
+               static_cast<std::int64_t>(
+                   static_cast<std::uint32_t>(expected_media_id));
+}
+
 }  // namespace camera::artemis

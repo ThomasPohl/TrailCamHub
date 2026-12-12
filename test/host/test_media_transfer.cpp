@@ -138,3 +138,29 @@ TEST_CASE("parse_media_record rejects a payload shorter than the header")
                                    jpeg_offset, jpeg_size));
     CHECK_FALSE(parse_media_record(nullptr, 0, header, jpeg_offset, jpeg_size));
 }
+
+TEST_CASE("download record fields after huntcam (#520)")
+{
+    std::vector<std::uint8_t> payload(camera::artemis::kMediaRecordHeaderSize +
+                                      10);
+    const std::uint32_t id = 0x89abcdefu;
+    for (int i = 0; i < 4; i++) {
+        payload[0x30 + i] = static_cast<std::uint8_t>(id >> (8 * i));
+    }
+    payload[0x34] = 2;
+    payload[0x35] = 1;
+    camera::artemis::DownloadRecordFields fields;
+    REQUIRE(camera::artemis::parse_download_fields(payload.data(),
+                                                   payload.size(), fields));
+    CHECK(fields.media_id == id);
+    CHECK(fields.chunk_count == 2);
+    CHECK(fields.chunk_index == 1);
+    CHECK_FALSE(camera::artemis::download_media_id_mismatch(
+        fields, static_cast<std::int64_t>(id)));
+    CHECK(camera::artemis::download_media_id_mismatch(fields, 4136037234));
+    // An empty field (a camera that does not fill it) is no mismatch.
+    fields.media_id = 0;
+    CHECK_FALSE(camera::artemis::download_media_id_mismatch(fields, 1));
+    CHECK_FALSE(
+        camera::artemis::parse_download_fields(payload.data(), 40, fields));
+}
