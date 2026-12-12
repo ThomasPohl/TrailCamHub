@@ -29,18 +29,7 @@ solar panel and a SIM card with a data plan.
 
 ## Cameras
 
-The hub speaks the camera family of the TrailCam Go app (BLE service 0x8801, then
-PPPP/ARTEMIS over the camera's Wi-Fi, [udp-protocol.md](udp-protocol.md)).
-
-| Camera | Firmware | Status |
-|---|---|---|
-| TC100 ("Wi-Fi TrailCam", `LUTRANSTRA`) | 2.2.5.9, 2.3.0.3 | tested with the hub |
-| PH970S | 2.3.6.5 | protocol from captures of pwnb0t/trailcam-automation; the camera mock imitates it |
-| MAXDONE (same family) | – | protocol from captures of pwnb0t/trailcam-automation |
-| WOLFANG WT09 | – | probably compatible, not tested with the hub; huntcam speaks the same protocol to it (#513) |
-
-Cameras of the Wildlife Cam app (BLE service 0xFFE0, HTTP) are a different
-protocol and not supported.
+Which cameras were tried, and how to report one: [guide/compatibility.md](guide/compatibility.md). The protocol is in [protocol.md](protocol.md).
 
 ## Main board: Waveshare ESP32-S3-A7670E-4G
 

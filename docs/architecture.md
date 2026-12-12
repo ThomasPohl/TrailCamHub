@@ -2,7 +2,7 @@
 
 How the firmware is organised: the components, the state machine that runs a
 cycle, and the two radio phases (BLE activation, camera session). The wire
-format of the camera is in [udp-protocol.md](udp-protocol.md), its encryption
+format of the camera is in [protocol.md](protocol.md), its encryption
 in [protocol-analysis.md](protocol-analysis.md).
 
 ## One cycle

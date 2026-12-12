@@ -13,7 +13,7 @@ checked one by one.
 
 ## Reading: cmdId 512
 
-Request `{"cmdId":512,"token":<n>}`, see [`udp-protocol.md`](udp-protocol.md)
+Request `{"cmdId":512,"token":<n>}`, see [`protocol.md`](protocol.md)
 §5.3. The response holds the settings below as top-level fields next to the
 status and identity fields, plus a `capability` object that says which values
 this camera supports.
@@ -164,7 +164,7 @@ trust the value of such a setting (see `sidePirOnOff`).
 `secureCode0` … `secureCode3` is the screen lock code in cleartext, in every
 512 answer and in every 513 request that changes the lock. They must not be
 logged, shown in the web UI, stored in `camera.json` or sent to a destination
-(`json_redact()` already covers the 512 answer, [`udp-protocol.md`](udp-protocol.md)
+(`json_redact()` already covers the 512 answer, [`protocol.md`](protocol.md)
 §5.3). The camera's Wi-Fi password is not in 512; it comes over BLE.
 
 ## Open
