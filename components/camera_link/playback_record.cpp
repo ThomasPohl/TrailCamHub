@@ -61,6 +61,7 @@ bool parse_playback_record(std::uint8_t *payload, std::size_t size,
     out.height = height;
     out.session_no = read_u32_le(payload + kPlaybackSessionOffset);
     out.frame_type = payload[kPlaybackFrameTypeOffset];
+    out.h265 = payload[kPlaybackH265FlagOffset] != 0;
     out.data = payload + kPlaybackHeaderSize;
     out.size = data_size;
     return true;

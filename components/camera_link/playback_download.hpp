@@ -193,6 +193,8 @@ class PlaybackDownload
     std::int64_t total_frames_ = 0;
     // The camera marked the end of the playback (frame type 4, #516).
     bool end_marked_ = false;
+    // The stream is H.265, which the hub cannot store (#518).
+    bool h265_ = false;
     std::int64_t last_data_us_ = 0;
     std::int64_t drain_until_us_ = 0;
     std::int64_t started_us_ = 0;

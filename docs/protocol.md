@@ -434,7 +434,7 @@ aligned to DRW frames **[verified]**:
 | 40 | frame type: 2 start, 3 seek, 4 end of the playback; the hub ends the stream on 4 | [tentative] (#516) |
 | 48 | `sessionNo` of the 769 request | [verified] |
 | 52 | encryption flag | [tentative] |
-| 53 | H.265 flag; the firmware assumes H.264 | [tentative] (#518) |
+| 53 | H.265 flag; the hub gives such a video up with an error in the log, since it stores H.264 and muxes only H.264 into MP4 | [tentative] (#518) |
 
 **Media encryption** **[verified]**: in every 0x1000-byte page of a record's data the first
 0x60 bytes are AES-128-CBC encrypted with the command key and a zero IV, each page on its
