@@ -2,7 +2,7 @@
 
 What the hub can ask a camera to do besides reading it (#135, #194–#196), and
 how that works from every front end. The camera commands are described in
-[udp-protocol.md](udp-protocol.md) and [camera-media-delete.md](camera-media-delete.md).
+[protocol.md](protocol.md) and [camera-media-delete.md](camera-media-delete.md).
 
 | Action | Command | Camera command | Allowed from |
 |---|---|---|---|

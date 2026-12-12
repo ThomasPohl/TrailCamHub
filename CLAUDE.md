@@ -34,7 +34,8 @@ backend with a gallery web app. Protocol and design notes live in `docs/`.
 - Build, flash, Kconfig, profiles: `development.md`
 - Modes, settings, where a setting lives: `modes.md`
 - Boards, wiring: `hardware.md`, `wiring-wroom32d.md`
-- Wire format, encryption: `udp-protocol.md`, `protocol-analysis.md`
+- Camera wire protocol (BLE, PPPP, ARTEMIS, command catalog, record headers,
+  events): `protocol.md`; keys and evidence: `protocol-analysis.md`
 - Camera settings (512 / 513), capability: `camera-settings.md`
 - Media, SD layout, download, delete: `media-identity.md`, `sd-layout.md`,
   `video-download.md`, `camera-media-delete.md`, `camera-actions.md`
@@ -42,6 +43,7 @@ backend with a gallery web app. Protocol and design notes live in `docs/`.
 - Power, schedule, modem, OTA: `power-and-schedule.md`, `modem.md`, `ota.md`
 - Installer: `installer.md`
 - Decisions, roadmap: `decisions.md`, `roadmap.md`
+- Measurement history (how a number came about): `measurements/`
 
 ## Git setup after cloning
 
@@ -109,7 +111,7 @@ never called"); these tests then run only in CI.
   (missing in #32, fixed in #41).
 - Do not log raw UDP packets at INFO; it slows the transfer. Use DEBUG.
 - Bulk channel: the 16-bit sequence runs globally; a record starts at its
-  ARTEMIS header frame (`udp-protocol.md`).
+  ARTEMIS header frame (`protocol.md` §4.2).
 
 ## Time handling
 

@@ -122,7 +122,7 @@ runs their own. The optional AWS backend with a gallery web app is in
 | [Web installer and console](docs/installer.md) | flashing, setup assistant, serial commands |
 | [Architecture](docs/architecture.md) · [camera actions](docs/camera-actions.md) · [files on the SD card](docs/sd-layout.md) · [decisions](docs/decisions.md) | components, tasks, memory, session state machine; catalog and file formats; why things are the way they are |
 | [Development](docs/development.md) | build, profiles, host tests, dev container, CI, camera mock |
-| [UDP protocol](docs/udp-protocol.md) · [protocol analysis](docs/protocol-analysis.md) | how the camera talks |
+| [Camera protocol](docs/protocol.md) · [encryption](docs/protocol-analysis.md) | how the camera talks: BLE, PPPP, ARTEMIS, every command |
 | [Video download](docs/video-download.md) · [OTA updates](docs/ota.md) · [4G modem](docs/modem.md) | single features |
 | [Roadmap](docs/roadmap.md) | goals, milestones, ideas for easier setup |
 

@@ -124,7 +124,7 @@ Where the captures say nothing, the mock makes an assumption, marked in the
 code:
 
 - **Media-list pages from 2 on** are empty (`cnt` 0, `result` 0), built from
-  the documented end-of-list shape (`docs/udp-protocol.md` §5.4); only pages
+  the documented end-of-list shape (`docs/protocol.md` §7.4); only pages
   0 and 1 were captured. A listing therefore ends after 90 entries.
 - **PRE_LOGIN** is decrypted with the bootstrap key and logged, not checked.
   The app never sends one to the camera (#51); the camera's first DATA comes
@@ -156,7 +156,7 @@ code:
 The mock only knows what we already understand about the protocol, and it
 does not reproduce the camera's radio, timing or throughput. The camera stops
 answering when it is commanded before the session has settled
-(`docs/udp-protocol.md` §5.2); the mock does not. A test with the real TC100
+(`docs/protocol.md` §9.2); the mock does not. A test with the real TC100
 (#68) stays mandatory before field use.
 
 ## Code

@@ -26,7 +26,7 @@ data, and TrailCamHub does not bypass security mechanisms.
 | # | Milestone | State |
 |---|---|---|
 | 1 | Verify board revision, pinout, power supply and modem interface | main board in use; modem test open |
-| 2 | Select a camera and document its BLE/Wi-Fi workflow | TC100, see [udp-protocol.md](udp-protocol.md) |
+| 2 | Select a camera and document its BLE/Wi-Fi workflow | TC100, see [protocol.md](protocol.md) |
 | 3 | BLE-controlled camera Wi-Fi and first API requests | done |
 | 4 | Single media download with an integrity check | thumbnails, photos, videos |
 | 5 | Persistent queue and resumable uploads | catalog on the SD card |

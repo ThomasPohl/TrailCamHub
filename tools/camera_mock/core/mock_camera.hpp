@@ -429,7 +429,7 @@ std::vector<std::uint8_t> artemis_response(std::uint32_t app_sequence,
                                            std::size_t padding);
 
 // The media-list page past the captured ones. No capture has one; the shape
-// follows docs/udp-protocol.md §5.4 (an empty page with result 0 ends the
+// follows docs/protocol.md §7.4 (an empty page with result 0 ends the
 // list) and the key order of the captured pages.
 std::string empty_media_list_page(int page_no);
 

@@ -7,7 +7,7 @@
 // ESP-IDF), host-tested.
 //
 // What the camera does is in docs/camera-media-delete.md and
-// docs/udp-protocol.md. Two rules come from there:
+// docs/protocol.md. Two rules come from there:
 //   - `result` is 0 even when nothing happened. Success is the command's own
 //     field (snapRet, recordRet, delRet, formatRet), never `result` alone.
 //   - dir/num identify a file only until the camera reuses them, so a
