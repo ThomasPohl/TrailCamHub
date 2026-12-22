@@ -233,6 +233,13 @@ std::string build_checkin_json(const CheckinRequest &request)
         out += ",\"hubBatMillivolts\":" +
                std::to_string(request.hub_bat_millivolts);
     }
+    if (request.has_hub_bat_temperature) {
+        const int value = request.hub_bat_decidegrees;
+        const int magnitude = value < 0 ? -value : value;
+        out += std::string(",\"hubBatTemperature\":") + (value < 0 ? "-" : "") +
+               std::to_string(magnitude / 10) + "." +
+               std::to_string(magnitude % 10);
+    }
     if (request.hub_bat_percent >= 0) {
         out += ",\"hubBatPercent\":" + std::to_string(request.hub_bat_percent);
     }

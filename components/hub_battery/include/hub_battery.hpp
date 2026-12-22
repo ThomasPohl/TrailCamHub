@@ -48,6 +48,15 @@ bool detect_cell();
 // gauge. With `log_once` the warning is also logged, at most once per boot.
 const char *power_mode_warning(bool mains, bool log_once);
 
+// True when the build reads a DS18B20 on the cell (Kconfig). The sensor itself
+// is optional.
+bool temperature_supported();
+
+// Temperature of the cell in 0.1 degrees Celsius; false (and `decidegrees`
+// unchanged) without a valid reading. Blocks for about 0.8 s, except when the
+// last attempt is less than 10 s old. Not for timer callbacks.
+bool read_temperature(int &decidegrees);
+
 // Writes the reading to the log, with `stage` naming the occasion.
 void log_reading(const char *stage);
 

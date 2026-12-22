@@ -196,6 +196,7 @@ request (and TLS handshake) however many cameras there are — important over LT
    {
      "hubFirmware": "0.5.0",
      "hubBatPercent": 91,
+     "hubBatTemperature": 4.5,
      "maxThumbUploads": 2,
      "schedule": {
        "cameraPlan": "05:00-09:00=30,*=120",

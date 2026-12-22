@@ -60,6 +60,7 @@ add_executable(host_tests
     test_artemis_message.cpp
     test_artemis_reassembler.cpp
     test_battery_level.cpp
+    test_ds18b20.cpp
     test_media_list.cpp
     test_media_list_flow.cpp
     test_camera_event.cpp
@@ -172,6 +173,7 @@ add_executable(host_tests
     ${modem_dir}/modem_operator.cpp
     ${copro_dir}/coprocessor_version.cpp
     ${battery_dir}/battery_level.cpp
+    ${battery_dir}/ds18b20.cpp
     ${diag_dir}/cycle_record.cpp
     ${mock_dir}/ble_frames.cpp
     ${mock_dir}/capture_fixtures.cpp

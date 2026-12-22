@@ -302,6 +302,16 @@ instead, along a typical Li-ion curve between `CONFIG_HUB_BATTERY_EMPTY_MV`
 (`CRATE`, register `0x16`) tells whether the cell is being charged (at least
 +0.5 %/h, e.g. by the solar panel); `status` and the log show it.
 
+### Temperature of the cell
+
+With `CONFIG_HUB_BATTERY_DS18B20` (default on the board with the gauge) the
+hub reads an optional DS18B20 on the cell ([wiring](hardware.md)) for each
+check-in (`hubBatTemperature`, °C with one decimal; left out without a valid
+reading) and for `status` (`TCH INFO battery temperature 4.5 °C (DS18B20)`).
+A reading takes about 0.8 s; one that is less than 10 s old is used again. A
+missing sensor is logged once and changes nothing else. The gallery's hub line
+and the admin view show the last reported value.
+
 ### Saving power on a low hub battery
 
 Between cycles the scheduler reads the gauge and puts the hub into one of
@@ -329,7 +339,8 @@ three levels (pure logic in `schedule_plan`, host-tested):
 - An unknown battery (no gauge, no cell) changes nothing.
 - The level is kept in RTC memory across deep sleep (for the hysteresis);
   after a power-on it starts at normal and is set by the first reading.
-- The MAX17048 has no temperature input. Charging below 0 °C stays open
+- The MAX17048 has no temperature input, and the DS18B20 above only displays
+  the temperature. Charging below 0 °C stays open
   (#138).
 
 

@@ -485,6 +485,24 @@ TEST_CASE("uplink: charging state and cell voltage in the check-in (#421)")
           std::string::npos);
 }
 
+TEST_CASE("uplink: temperature of the hub's cell in the check-in")
+{
+    CheckinRequest request;
+    CHECK(build_checkin_json(request).find("hubBatTemperature") ==
+          std::string::npos);
+    request.has_hub_bat_temperature = true;
+    const auto sent = [&request](int decidegrees, const char *expected) {
+        request.hub_bat_decidegrees = decidegrees;
+        const std::string field =
+            std::string("\"hubBatTemperature\":") + expected + ",";
+        return build_checkin_json(request).find(field) != std::string::npos;
+    };
+    CHECK(sent(45, "4.5"));
+    CHECK(sent(0, "0.0"));
+    CHECK(sent(-5, "-0.5"));
+    CHECK(sent(-101, "-10.1"));
+}
+
 TEST_CASE("uplink: power mode in the check-in (#416)")
 {
     CheckinRequest request;

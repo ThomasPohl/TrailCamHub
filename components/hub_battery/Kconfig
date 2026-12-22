@@ -110,4 +110,26 @@ config HUB_BATTERY_MODEM_MIN_MV
         as a failed sync). It lies below the critical level on purpose, so
         that a hub in that level can still report it.
 
+config HUB_BATTERY_DS18B20
+    bool "Measure the temperature of the cell with a DS18B20"
+    depends on IDF_TARGET_ESP32 || IDF_TARGET_ESP32S3
+    default y if HUB_BATTERY_MAX17048
+    default n
+    help
+        Read a DS18B20 1-Wire sensor that is fixed to the hub's cell. The
+        temperature is sent in the check-in (hubBatTemperature) and shown by
+        the console's status command. For display only: it does not control
+        the charging. The sensor is optional; without one the temperature is
+        left out. Wiring: docs/hardware.md.
+
+config HUB_BATTERY_DS18B20_GPIO
+    int "Data GPIO of the DS18B20"
+    depends on HUB_BATTERY_DS18B20
+    default 4 if IDF_TARGET_ESP32
+    default 7
+    help
+        Needs a 4.7 kOhm resistor to 3.3 V. GPIO 7 is a data line of the
+        camera connector on the Waveshare ESP32-S3-A7670E-4G: do not plug a
+        camera module into it.
+
 endmenu

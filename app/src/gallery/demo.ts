@@ -143,6 +143,7 @@ export class DemoGalleryApi implements GalleryApi {
       lastContact: this.lastCheckin,
       nextContact: this.lastCheckin + this.checkinS,
       hubBatPercent: 84,
+      hubBatTemperature: 4.5,
       hub: {
         hubId: 'garten-hub',
         cameraPlan: '*=120',
@@ -422,6 +423,7 @@ export class DemoGalleryApi implements GalleryApi {
         modemOperator: 'Telekom.de',
         memory: { cycle: 412, heapMin: 41_200, psramMin: 3_250_000, stackSession: 1_400 },
         batPercent: 84,
+        batTemperature: 4.5,
         lastSeen: this.lastCheckin,
         schedule: this.hubSchedule(),
         scheduleConfig: { ...this.scheduleConfig },

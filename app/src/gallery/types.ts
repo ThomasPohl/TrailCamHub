@@ -90,6 +90,8 @@ export interface GalleryStatus {
   nextContact?: number;
   /** Hub battery in percent; absent if unknown. */
   hubBatPercent?: number;
+  /** Temperature of the hub's cell, °C; absent without a sensor. */
+  hubBatTemperature?: number;
   /** The hub the schedule belongs to (the one heard from most recently); absent if unknown. */
   hub?: {
     hubId: string;
@@ -207,6 +209,8 @@ export interface AdminHub {
   name: string;
   firmware?: string;
   batPercent?: number;
+  /** Temperature of the hub's cell, °C; absent without a sensor. */
+  batTemperature?: number;
   /** How the last check-in came in (#149). */
   powerMode?: 'mains' | 'battery';
   uplink?: 'wifi' | 'modem' | 'ethernet';

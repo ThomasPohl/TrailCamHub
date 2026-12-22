@@ -10,6 +10,7 @@ import {
   folderName,
   memoryText,
   skipReasonText,
+  temperatureText,
   uplinkText,
   videoFileName,
 } from './text';
@@ -18,6 +19,11 @@ import {
 const WALL = Date.UTC(2026, 10, 15, 14, 2) / 1000;
 
 describe('gallery texts', () => {
+  it('shows a temperature with a decimal comma', () => {
+    expect(temperatureText(4.5)).toBe('4,5 °C');
+    expect(temperatureText(-10)).toBe('-10,0 °C');
+  });
+
   it('shows the camera wall clock unchanged', () => {
     expect(cameraTime(WALL)).toBe('15.11. 14:02');
   });

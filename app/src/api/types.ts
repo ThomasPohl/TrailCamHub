@@ -45,6 +45,8 @@ export interface Camera {
   cameraName?: string;
   /** Battery of the TrailCamHub module itself, in percent; absent if unknown. */
   hubBatPercent?: number;
+  /** Temperature of the hub's cell, °C; absent without a sensor. */
+  hubBatTemperature?: number;
   /** When the hub last read the camera, Unix seconds. */
   lastSeen: number;
   /** Last check-in of the hub, Unix seconds; 0 = never. */

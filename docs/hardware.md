@@ -61,6 +61,32 @@ be changed in `menuconfig`.
 Tested with a Sanyo NCR18650GA (3450 mAh) and a Waveshare 6 V / 5 W solar
 panel, which matches the board's default solar setting.
 
+### Temperature sensor on the cell (optional)
+
+A DS18B20 (TO-92) fixed to the 18650 cell shows its temperature in `status`,
+the check-in and the gallery. Not tested on hardware yet. All three wires fit
+on the header side with the 3V3 pins; seen from the flat side of the sensor,
+legs down:
+
+| DS18B20      | Main board       |
+| ------------ | ---------------- |
+| left, GND    | GND (pin 5)      |
+| middle, data | IO7 (pin 19)     |
+| right, VDD   | 3V3 (pin 1 or 3) |
+
+- A 4.7 kOhm resistor between data and 3V3. Never pull the line up to 5 V.
+- GPIO 7 is also data line Y2 of the camera connector: **no camera module may
+  be plugged into the board**. The CAM DIP switch stays ON (fuel gauge, see
+  above).
+- Other pin: `CONFIG_HUB_BATTERY_DS18B20_GPIO` (for example 2, on the other
+  side, which the camera connector does not use). On an ESP32-WROOM-32D the
+  sensor is off by default; with `CONFIG_HUB_BATTERY_DS18B20` it is on GPIO 4.
+- With a separate low-temperature charge cut-off in the panel's minus line, take
+  GND from the board, not from the panel side: the sensor wire would bridge the
+  cut-off.
+
+The value is for display only and does not control the charging.
+
 ### Open questions
 
 - Modem power-control GPIO: the Waveshare FAQ names GPIO33, which collides
