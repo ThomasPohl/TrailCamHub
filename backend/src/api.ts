@@ -319,6 +319,7 @@ function toCamera(
     bleVersion: record.bleVersion,
     cameraName: record.cameraName,
     hubBatPercent: hub?.batPercent,
+    hubBatTemperature: hub?.batTemperature,
     lastSeen: record.lastSeen,
     hubLastSeen: hub?.lastSeen ?? 0,
     hubSchedule: hub?.schedule,
@@ -401,6 +402,7 @@ async function adminHubs(req: ApiRequest, _p: Record<string, string>, deps: Deps
       name: hub.name,
       firmware: hub.firmware,
       batPercent: hub.batPercent,
+      batTemperature: hub.batTemperature,
       powerMode: hub.powerMode,
       uplink: hub.uplink,
       modemSignalDbm: hub.uplink === 'modem' ? hub.modemSignalDbm : undefined,
@@ -1211,6 +1213,14 @@ export function chargingSample(
   return sample;
 }
 
+/** Temperature of the hub's cell, only within the range of its sensor (DS18B20). */
+export function batTemperatureOf(
+  body: Pick<CheckinRequest, 'hubBatTemperature'>,
+): number | undefined {
+  const t = optionalNumber(body.hubBatTemperature);
+  return t !== undefined && t >= -55 && t <= 125 ? t : undefined;
+}
+
 /** The power mode of a check-in; anything but "mains" or "battery" is ignored (#416). */
 export function powerModeOf(body: CheckinRequest): HubPowerMode | undefined {
   return body.hubPowerMode === 'mains' || body.hubPowerMode === 'battery'
@@ -1333,6 +1343,7 @@ async function checkin(req: ApiRequest, _p: Record<string, string>, deps: Deps) 
     {
       firmware,
       batPercent: optionalNumber(body.hubBatPercent),
+      batTemperature: batTemperatureOf(body),
       powerMode: powerModeOf(body),
       schedule: sanitizeSchedule(body.schedule, now),
       ...uplinkOf(body),
@@ -1344,6 +1355,7 @@ async function checkin(req: ApiRequest, _p: Record<string, string>, deps: Deps) 
     // the admin view shows "unknown" and not a stale percentage.
     [
       ...(optionalNumber(body.hubBatPercent) === undefined ? (['batPercent'] as const) : []),
+      ...(batTemperatureOf(body) === undefined ? (['batTemperature'] as const) : []),
       // Older firmware sends no mode: do not keep an old one as current.
       ...(powerModeOf(body) === undefined ? (['powerMode'] as const) : []),
       // An older firmware reports none: it cannot do what the last one could.

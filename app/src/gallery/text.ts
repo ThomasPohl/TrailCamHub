@@ -282,6 +282,11 @@ export function skipReasonText(reason: string): string {
   return SKIP_REASON[reason] ?? reason;
 }
 
+/** "4,5 °C". */
+export function temperatureText(celsius: number): string {
+  return `${celsius.toFixed(1).replace('.', ',')} °C`;
+}
+
 /** Bytes as "6.6 KB" or "3.1 MB". */
 export function kilobytes(bytes: number): string {
   return bytes >= 1024 * 1024

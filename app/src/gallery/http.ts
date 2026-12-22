@@ -215,6 +215,7 @@ export class HttpGalleryApi implements GalleryApi {
       lastContact: latest?.hubLastSeen ?? 0,
       nextContact: latest?.hubSchedule?.nextCheckinAt,
       hubBatPercent: latest?.hubBatPercent,
+      hubBatTemperature: latest?.hubBatTemperature,
       hub: latest?.hubId
         ? {
             hubId: latest.hubId,

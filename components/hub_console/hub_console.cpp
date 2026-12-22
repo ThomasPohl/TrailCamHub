@@ -209,6 +209,22 @@ void print_battery()
     }
 }
 
+// The temperature of the hub's cell: "battery temperature 4.5 °C (DS18B20)";
+// nothing on boards that do not read the sensor.
+void print_battery_temperature()
+{
+    if (!hub_battery::temperature_supported()) {
+        return;
+    }
+    int decidegrees = 0;
+    if (hub_battery::read_temperature(decidegrees)) {
+        reply("INFO", format_line("battery temperature %.1f °C (DS18B20)",
+                                  decidegrees / 10.0));
+    } else {
+        reply("INFO", "battery temperature unknown (no DS18B20 reading)");
+    }
+}
+
 // One line per camera on the SD card, as it was at its last read:
 // "camera F4_C1_56_06_A1_F0 TC100 2.3.0.3 BLE 3.9.4: battery 78 %, 22 °C".
 void print_cameras()
@@ -262,6 +278,7 @@ void print_details()
     reply("INFO", format_line("uptime %lld s",
                               (long long)(esp_timer_get_time() / 1000000)));
     print_battery();
+    print_battery_temperature();
     reply("INFO", "firmware " + ota::running_version() + " (" + ota::board() +
                       "-" + ota::variant() + "), " + ota::last_check_text());
     reply("INFO",

@@ -152,6 +152,9 @@ struct CheckinRequest {
     // while charging, so the percentage means little then.
     int hub_charging = -1;
     std::int64_t hub_bat_millivolts = -1;  // cell voltage, -1 = unknown
+    // Temperature of the cell in 0.1 degrees Celsius; left out when unknown.
+    bool has_hub_bat_temperature = false;
+    int hub_bat_decidegrees = 0;
     // How this check-in reaches the backend (#149): "wifi", "modem" or
     // "ethernet"; left out when empty.
     std::string hub_uplink;

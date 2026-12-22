@@ -50,6 +50,7 @@ import {
   contactOverdue,
   folderName,
   nextContactText,
+  temperatureText,
 } from './text';
 import {
   MAX_CAMERA_NAME,
@@ -1506,6 +1507,12 @@ function HubChip({ status, now }: { status: GalleryStatus; now: number }) {
           <>
             <dt>Akku des Hubs</dt>
             <dd>{status.hubBatPercent} %</dd>
+          </>
+        )}
+        {status.hubBatTemperature !== undefined && (
+          <>
+            <dt>Akku-Temperatur</dt>
+            <dd>{temperatureText(status.hubBatTemperature)}</dd>
           </>
         )}
       </dl>

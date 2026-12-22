@@ -128,6 +128,11 @@ esp_err_t run_backend(const hub_config::Settings &settings, Report &report)
             request.hub_bat_millivolts = battery.millivolts;
             request.hub_charging = battery.charging ? 1 : 0;
         }
+        int decidegrees = 0;
+        if (hub_battery::read_temperature(decidegrees)) {
+            request.has_hub_bat_temperature = true;
+            request.hub_bat_decidegrees = decidegrees;
+        }
     }
     request.hub_power_mode =
         hub_config::power_name(hub_config::mode(settings).power);

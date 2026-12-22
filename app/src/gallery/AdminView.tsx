@@ -34,6 +34,7 @@ import {
   memoryText,
   nextContactText,
   skipReasonText,
+  temperatureText,
   uplinkText,
   usageLines,
 } from './text';
@@ -700,6 +701,12 @@ function HubPage({
               )}
               <dt>Akku</dt>
               <dd>{hub.batPercent !== undefined ? `${hub.batPercent} %` : '–'}</dd>
+              {hub.batTemperature !== undefined && (
+                <>
+                  <dt>Akku-Temperatur</dt>
+                  <dd>{temperatureText(hub.batTemperature)}</dd>
+                </>
+              )}
               {hub.uplink && (
                 <>
                   <dt>Verbindung</dt>

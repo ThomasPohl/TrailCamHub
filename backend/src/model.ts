@@ -116,6 +116,8 @@ export interface HubRecord {
   keyHash: string;
   firmware?: string;
   batPercent?: number;
+  /** Temperature of the hub's cell, °C, from an optional sensor. */
+  batTemperature?: number;
   /** Power mode the hub runs in, as reported at the last check-in (#416). */
   powerMode?: HubPowerMode;
   /** How the last check-in came in (#149). */
@@ -467,6 +469,8 @@ export interface AdminHub {
   name: string;
   firmware?: string;
   batPercent?: number;
+  /** Temperature of the hub's cell, °C, from an optional sensor. */
+  batTemperature?: number;
   powerMode?: HubPowerMode;
   uplink?: HubUplink;
   /** Only while the hub syncs over the modem. */
@@ -520,6 +524,8 @@ export interface Camera {
   /** The name set on the camera itself (often a default such as "0000"). */
   cameraName?: string;
   hubBatPercent?: number;
+  /** Temperature of the hub's cell, °C, from an optional sensor. */
+  hubBatTemperature?: number;
   lastSeen: number;
   /** Last check-in of the hub, Unix seconds; 0 = never. */
   hubLastSeen: number;
@@ -637,6 +643,8 @@ export interface CheckinRequest {
   hubCharging?: boolean;
   /** Cell voltage in mV (#421). */
   hubBatMillivolts?: number;
+  /** Temperature of the hub's cell, °C, from an optional sensor; raw. */
+  hubBatTemperature?: number;
   /** Transport of this check-in and the modem's signal in dBm (#149). */
   hubUplink?: HubUplink;
   modemSignalDbm?: number;
