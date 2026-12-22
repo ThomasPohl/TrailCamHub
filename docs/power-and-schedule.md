@@ -6,26 +6,26 @@ the **mode** says how it is used and is chosen at run time, see
 [`modes.md`](modes.md). Two of its settings decide the schedule and the power
 behaviour:
 
-| Mode                                         | Battery                       | Mains                                                                |
-| -------------------------------------------- | ----------------------------- | -------------------------------------------------------------------- |
-| Camera read plan (`SCHEDULE_CAMERA_PLAN`)    | `*=120` (every 2 h)           | `*=120` with push to a configured destination, else empty (no reads) |
-| Check-in interval (`SCHEDULE_CHECKIN_...`)   | 30 min with push, 0 with pull | the same                                                             |
-| Quiet hours (`SCHEDULE_QUIET`)               | `23:00-06:00`                 | none                                                                 |
-| Location (`SCHEDULE_LOCATION`)               | empty (fallback)              | empty (fallback)                                                     |
-| Deep sleep between cycles (`POWER_DEEP_...`) | on (if built in)              | off                                                                  |
-| Modem sleep on the home Wi-Fi                | on                            | off                                                                  |
+| Mode                                         | Battery                | Mains                  |
+| -------------------------------------------- | ---------------------- | ---------------------- |
+| Camera read plan (`SCHEDULE_CAMERA_PLAN`)     | `*=120` (every 2 h)    | `*=120` with push to a configured destination, else empty (no reads) |
+| Check-in interval (`SCHEDULE_CHECKIN_...`)   | 30 min with push, 0 with pull | the same        |
+| Quiet hours (`SCHEDULE_QUIET`)                | `23:00-06:00`          | none                   |
+| Location (`SCHEDULE_LOCATION`)                | empty (fallback)       | empty (fallback)       |
+| Deep sleep between cycles (`POWER_DEEP_...`) | on (if built in)       | off                    |
+| Modem sleep on the home Wi-Fi                | on                     | off                    |
 
-The build's preset (`CONFIG_HUB_PROFILE_*`, menu _TrailCamHub → Preset
-mode_) is the mode of a hub whose `power` and `direction` settings are empty:
+The build's preset (`CONFIG_HUB_PROFILE_*`, menu *TrailCamHub → Preset
+mode*) is the mode of a hub whose `power` and `direction` settings are empty:
 battery + push on the ESP32-S3-A7670E-4G, mains + pull on the T-Dongles and
 the ESP32-P4-NANO. A few build options still follow the preset rather than the
 mode:
 
-| Build option          | Battery + push preset | Mains + pull preset |
-| --------------------- | --------------------- | ------------------- |
-| SD log write interval | 10 s                  | 1 s                 |
-| Web UI / access point | off                   | per board           |
-| Video download        | on request (#55)      | per board           |
+| Build option                | Battery + push preset  | Mains + pull preset    |
+| --------------------------- | ---------------------- | ---------------------- |
+| SD log write interval       | 10 s                   | 1 s                    |
+| Web UI / access point       | off                    | per board              |
+| Video download              | on request (#55)       | per board              |
 
 ## Two schedules
 
@@ -125,8 +125,8 @@ are none unless `config set quiet …` is used.
 - Without a valid clock the window is ignored, as the read windows are.
 - `status` prints `quiet hours … (origin)`.
 
-The installer's _Device setup_ has the fields _Quiet hours_ and _Location for
-sunrise and sunset_, the latter with a button that takes the computer's
+The installer's *Device setup* has the fields *Quiet hours* and *Location for
+sunrise and sunset*, the latter with a button that takes the computer's
 position (browser geolocation, only on a click, rounded to 0.1°).
 
 ### Reads with the check-in
@@ -175,7 +175,7 @@ In this order of precedence:
    app, the hub falls back to the next source.
 2. **Hub** (NVS, `hub_config`): `config set camera_plan …` and
    `config set checkin_min …` on the serial console or in the web installer's
-   _Device setup_.
+   *Device setup*.
 3. **Build** (Kconfig), where the mode runs unattended (see the table above).
 
 For the location a GNSS fix (#440) comes after the hub's own value and before
@@ -342,6 +342,7 @@ three levels (pure logic in `schedule_plan`, host-tested):
 - The MAX17048 has no temperature input, and the DS18B20 above only displays
   the temperature. Charging below 0 °C stays open
   (#138).
+
 
 ## Not yet covered
 

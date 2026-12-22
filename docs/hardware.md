@@ -6,14 +6,14 @@ decides how it is used. The single source for the list is
 [`boards.json`](../boards.json): the web installer, CI and the capability
 check in CI read it.
 
-| Board                         | Target  | Capabilities                                         | Preset         | Status                         |
-| ----------------------------- | ------- | ---------------------------------------------------- | -------------- | ------------------------------ |
-| Waveshare ESP32-S3-A7670E-4G  | esp32s3 | 4G modem, battery gauge, PSRAM, deep sleep           | battery + push | main board, end-to-end tested  |
-| LilyGO T-Dongle-C5            | esp32c5 | display, button, web UI, PSRAM, deep sleep           | mains + pull   | boot and video download tested |
-| LilyGO T-Dongle-S3            | esp32s3 | display, button, deep sleep; no PSRAM                | mains + pull¹  | not tested on hardware         |
-| Waveshare ESP32-P4-NANO       | esp32p4 | Ethernet (IP101), web UI, PSRAM; Wi-Fi/BLE over a C6 | mains + pull   | in test                        |
-| Waveshare ESP32-S3-ETH        | esp32s3 | Ethernet (W5500), web UI, PSRAM, deep sleep          | mains + pull   | not tested on hardware         |
-| ESP32-WROOM-32D + SPI microSD | esp32   | deep sleep; no PSRAM, 4 MB flash                     | mains + pull¹  | not tested on hardware         |
+| Board | Target | Capabilities | Preset | Status |
+|---|---|---|---|---|
+| Waveshare ESP32-S3-A7670E-4G | esp32s3 | 4G modem, battery gauge, PSRAM, deep sleep | battery + push | main board, end-to-end tested |
+| LilyGO T-Dongle-C5 | esp32c5 | display, button, web UI, PSRAM, deep sleep | mains + pull | boot and video download tested |
+| LilyGO T-Dongle-S3 | esp32s3 | display, button, deep sleep; no PSRAM | mains + pull¹ | not tested on hardware |
+| Waveshare ESP32-P4-NANO | esp32p4 | Ethernet (IP101), web UI, PSRAM; Wi-Fi/BLE over a C6 | mains + pull | in test |
+| Waveshare ESP32-S3-ETH | esp32s3 | Ethernet (W5500), web UI, PSRAM, deep sleep | mains + pull | not tested on hardware |
+| ESP32-WROOM-32D + SPI microSD | esp32 | deep sleep; no PSRAM, 4 MB flash | mains + pull¹ | not tested on hardware |
 
 ¹ Without a web UI the direction is push.
 
