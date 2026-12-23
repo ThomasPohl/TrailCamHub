@@ -43,7 +43,8 @@ import type { AdminHub, AuditEntry, GalleryApi, HubHistory, HubUsage, Sample } f
 /**
  * The admin view (#264): every hub with its state, cameras and users, the
  * schedule and a camera read on request. For the maintainer, in the same
- * app as the gallery; users and hub links stay with `npm run add-user`.
+ * app as the gallery. Ordinary users are created here too; admin accounts stay
+ * with `npm run add-user`.
  */
 
 /** The hub's own report of an update (#149). */
@@ -93,6 +94,7 @@ const AUDIT_TEXT: Record<AuditEntry['action'], string> = {
   elevate: 'Admin angemeldet',
   elevateFailed: 'Falscher Code',
   elevateLocked: 'Falscher Code, Konto vorübergehend gesperrt',
+  createUser: 'Nutzer angelegt',
   rotateUser: 'Neuer Link erstellt',
   revokeUser: 'Gesperrt',
   shareCreated: 'Link zum Teilen erstellt',
@@ -211,12 +213,92 @@ function CodeForm({ api, onDone }: { api: GalleryApi; onDone: () => void }) {
   );
 }
 
+/** Longest user name the backend takes. */
+const MAX_USER_NAME = 40;
+
+/** Creates an ordinary user for one or more hubs. A single hub is preselected. */
+function NewUserForm({
+  hubs,
+  busy,
+  onCreate,
+  onCancel,
+}: {
+  hubs: AdminHub[];
+  busy: boolean;
+  onCreate(name: string, hubIds: string[]): void;
+  onCancel(): void;
+}) {
+  const [name, setName] = useState('');
+  const [hubIds, setHubIds] = useState<string[]>(() =>
+    hubs.length === 1 ? hubs.map((h) => h.hubId) : [],
+  );
+  const ready = name.trim() !== '' && hubIds.length > 0;
+
+  return (
+    <form
+      className="g-newuser"
+      aria-label="Nutzer anlegen"
+      onSubmit={(event) => {
+        event.preventDefault();
+        if (ready && !busy) onCreate(name.trim(), hubIds);
+      }}
+    >
+      <label>
+        Name{' '}
+        <input
+          type="text"
+          autoFocus
+          autoComplete="off"
+          maxLength={MAX_USER_NAME}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+        />
+      </label>
+      <fieldset>
+        <legend>Sieht diese Hubs</legend>
+        {hubs.map((hub) => (
+          <label key={hub.hubId}>
+            <input
+              type="checkbox"
+              checked={hubIds.includes(hub.hubId)}
+              onChange={(event) =>
+                setHubIds(
+                  event.target.checked
+                    ? [...hubIds, hub.hubId]
+                    : hubIds.filter((id) => id !== hub.hubId),
+                )
+              }
+            />{' '}
+            {hub.name}
+          </label>
+        ))}
+      </fieldset>
+      <p className="g-hint">
+        Der Nutzer bekommt keinen Zugang zur Verwaltung. Admins werden nur am Rechner angelegt
+        (add-user --admin).
+      </p>
+      <button type="submit" className="g-btn" disabled={busy || !ready}>
+        Anlegen
+      </button>
+      <button type="button" className="g-btn g-btn--quiet" onClick={onCancel}>
+        Abbrechen
+      </button>
+    </form>
+  );
+}
+
+/** The set-up link of a user, to open once on the user's device. */
+const setupLink = (token: string) =>
+  `${window.location.origin}${window.location.pathname}#token=${token}`;
+
 type Confirm = { userId: number; name: string; action: 'rotate' | 'revoke' };
 
 export function AdminView({ api, now }: { api: GalleryApi; now: () => number }) {
   const [elevated, setElevated] = useState(() => api.elevated());
   const [confirm, setConfirm] = useState<Confirm>();
-  const [newLink, setNewLink] = useState<{ name: string; link: string }>();
+  const [newLink, setNewLink] = useState<{ name: string; link: string; created: boolean }>();
+  const newLinkBox = useRef<HTMLDivElement>(null);
+  const [addingUser, setAddingUser] = useState(false);
   const [audit, setAudit] = useState<AuditEntry[]>();
   const [hubs, setHubs] = useState<AdminHub[]>();
   const [error, setError] = useState<string>();
@@ -230,6 +312,11 @@ export function AdminView({ api, now }: { api: GalleryApi; now: () => number }) 
   useEffect(() => {
     api.latestFirmware().then(setLatest, () => setLatest(undefined));
   }, [api]);
+
+  // The link is shown only once and stands at the top, the form further down.
+  useEffect(() => {
+    if (newLink) newLinkBox.current?.scrollIntoView?.({ block: 'center' });
+  }, [newLink]);
 
   const load = useCallback(async () => {
     if (!api.elevated()) {
@@ -271,13 +358,19 @@ export function AdminView({ api, now }: { api: GalleryApi; now: () => number }) 
     if (c.action === 'rotate') {
       await act(async () => {
         const result = await api.rotateUser(c.userId);
-        const page = `${window.location.origin}${window.location.pathname}`;
-        setNewLink({ name: result.name, link: `${page}#token=${result.token}` });
+        setNewLink({ name: result.name, link: setupLink(result.token), created: false });
       }, `Neuer Link für „${c.name}“ erstellt.`);
     } else {
       await act(() => api.revokeUser(c.userId), `„${c.name}“ ist gesperrt.`);
     }
   };
+
+  const createUser = (name: string, hubIds: string[]) =>
+    act(async () => {
+      const result = await api.createUser(name, hubIds);
+      setNewLink({ name: result.name, link: setupLink(result.token), created: true });
+      setAddingUser(false);
+    }, `„${name}“ ist angelegt.`);
 
   const showAudit = async () => {
     try {
@@ -336,10 +429,11 @@ export function AdminView({ api, now }: { api: GalleryApi; now: () => number }) 
         </div>
       )}
       {newLink && (
-        <div className="g-newlink" role="group" aria-label="Neuer Link">
+        <div ref={newLinkBox} className="g-newlink" role="group" aria-label="Neuer Link">
           <p>
             Neuer Einrichtungslink für „{newLink.name}“. Er wird nur jetzt angezeigt; bitte privat
-            weitergeben, zum Beispiel per Signal. Der alte Link funktioniert nicht mehr.
+            weitergeben, zum Beispiel per Signal.
+            {!newLink.created && ' Der alte Link funktioniert nicht mehr.'}
           </p>
           <input
             type="text"
@@ -422,6 +516,25 @@ export function AdminView({ api, now }: { api: GalleryApi; now: () => number }) 
                 />
               ))}
             </div>
+            <section className="g-audit" aria-label="Nutzer">
+              <h2>Nutzer</h2>
+              {addingUser ? (
+                <NewUserForm
+                  hubs={hubs}
+                  busy={busy}
+                  onCreate={(name, hubIds) => void createUser(name, hubIds)}
+                  onCancel={() => setAddingUser(false)}
+                />
+              ) : (
+                <button
+                  type="button"
+                  className="g-btn g-btn--small g-btn--quiet"
+                  onClick={() => setAddingUser(true)}
+                >
+                  Nutzer anlegen
+                </button>
+              )}
+            </section>
             <section className="g-audit" aria-label="Protokoll">
               <h2>Protokoll</h2>
               {audit === undefined ? (

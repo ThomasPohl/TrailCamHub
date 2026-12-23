@@ -41,6 +41,7 @@ Everything is defined in [`template.yaml`](template.yaml) (AWS SAM).
 | GET    | `/v1/admin/hubs`                               | app user, admin        | Every hub: state, cameras, users, faults                             |
 | GET    | `/v1/admin/hubs/{hubId}/history`               | app user, admin        | Battery/SD samples of 30 days (#76)                                  |
 | POST   | `/v1/admin/elevate`                            | app user, admin        | TOTP code → admin session, 15 min (#259)                             |
+| POST   | `/v1/admin/users`                              | admin session          | Creates an ordinary user, token returned once                        |
 | POST   | `/v1/admin/users/{id}/rotate`                  | admin session          | New token of a user, returned once (#259)                            |
 | POST   | `/v1/admin/users/{id}/revoke`                  | admin session          | Locks a user out until a new token (#259)                            |
 | GET    | `/v1/admin/audit`                              | admin session          | Last 50 audit entries (#259)                                         |
@@ -97,9 +98,11 @@ with the plain token returns a 15-minute `session`; the gallery then sends
 `Authorization: Admin <session>` instead. A code works once; five wrong codes
 lock the account for 15 minutes. The session is signed with the token hash and
 the TOTP secret, so a new token or secret ends it at once. With a session the
-admin can rotate (`POST /v1/admin/users/{id}/rotate`, new token returned once)
+admin can create (`POST /v1/admin/users {"name": "Opa", "hubIds":
+["garden-hub"]}`, at least one hub, token returned once), rotate (`POST
+/v1/admin/users/{id}/rotate`, new token returned once)
 or revoke (`…/revoke`) ordinary users, and read the audit log (`GET
-/v1/admin/audit`, last 50 entries of 90 days). Admin accounts are never changed
+/v1/admin/audit`, last 50 entries of 90 days). Admin accounts are never created or changed
 through the API, only with `add-user`.
 
 **Admin view and faults** (#264, #265): `GET /v1/admin/hubs` (admin only)

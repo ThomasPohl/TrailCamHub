@@ -332,6 +332,9 @@ export class DemoGalleryApi implements GalleryApi {
     return 'v0.1.14';
   }
 
+  /** Users created in the demo; gone after a reload. */
+  private readonly createdUsers: AdminHub['users'] = [];
+
   elevated(): boolean {
     return this.admin && !this.needsCode;
   }
@@ -339,6 +342,17 @@ export class DemoGalleryApi implements GalleryApi {
   async elevate(code: string): Promise<void> {
     if (code !== '123456') throw new ApiError(401, 'Wrong code');
     this.needsCode = false;
+  }
+
+  async createUser(
+    name: string,
+    hubIds: string[],
+  ): Promise<{ userId: number; name: string; token: string }> {
+    this.requireSession();
+    if (hubIds.length === 0) throw new ApiError(400, 'hubIds must name at least one hub');
+    const userId = 1_000_000_000_000_003 + this.createdUsers.length;
+    this.createdUsers.push({ userId, name, role: 'user' });
+    return { userId, name, token: `${userId}.${'demo'.repeat(11)}` };
   }
 
   async rotateUser(userId: number): Promise<{ name: string; token: string }> {
@@ -431,6 +445,7 @@ export class DemoGalleryApi implements GalleryApi {
         users: [
           { userId: 1_000_000_000_000_001, name: 'Anwender', role: 'user' },
           { userId: 1_000_000_000_000_002, name: 'Admin', role: 'admin' },
+          ...this.createdUsers,
         ],
         firmwareChanges: [
           {

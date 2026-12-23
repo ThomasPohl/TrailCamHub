@@ -214,6 +214,41 @@ describe('GalleryApp', () => {
     expect(await screen.findByText(/Admin angemeldet/)).toBeInTheDocument();
   });
 
+  it('lets the admin create a user and shows the set-up link', async () => {
+    const api = new DemoGalleryApi(() => 1_000_000, 20, true);
+    render(
+      <GalleryApp
+        api={api}
+        folder={fakeFolder({ kind: 'none' })}
+        now={() => 1_000_000}
+        pollMs={0}
+      />,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Verwaltung (2)' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Nutzer anlegen' }));
+    const form = screen.getByRole('form', { name: 'Nutzer anlegen' });
+    const create = within(form).getByRole('button', { name: 'Anlegen' });
+    expect(create).toBeDisabled();
+    fireEvent.change(within(form).getByLabelText('Name'), { target: { value: ' Oma ' } });
+    // The only hub is preselected; without a hub there is nothing to create.
+    const hub = within(form).getByRole('checkbox', { name: 'Garten' });
+    expect(hub).toBeChecked();
+    fireEvent.click(hub);
+    expect(create).toBeDisabled();
+    fireEvent.click(hub);
+    fireEvent.click(create);
+
+    const link = await screen.findByLabelText('Neuer Einrichtungslink');
+    expect((link as HTMLInputElement).value).toMatch(/#token=1000000000000003\./);
+    expect(screen.queryByText(/Der alte Link/)).not.toBeInTheDocument();
+    expect(await screen.findByText(/„Oma“ ist angelegt/)).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /^Hub Garten:/ }));
+    const page = await screen.findByRole('article', { name: 'Hub Garten' });
+    fireEvent.click(within(page).getByRole('tab', { name: 'Nutzer' }));
+    expect(within(page).getByRole('list', { name: 'Nutzer Garten' })).toHaveTextContent('Oma');
+  });
+
   it('offers the admin view only to the admin', async () => {
     const user = new DemoGalleryApi(() => 1_000_000, 20);
     const { unmount } = render(

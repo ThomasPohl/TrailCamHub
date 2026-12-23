@@ -172,6 +172,7 @@ const routes: Array<{ method: string; pattern: string; handler: Handler }> = [
   { method: 'GET', pattern: '/v1/admin/hubs/:hubId/usage', handler: adminUsage },
   { method: 'POST', pattern: '/v1/admin/hubs/:hubId/data-budget', handler: setDataBudget },
   { method: 'POST', pattern: '/v1/admin/elevate', handler: elevate },
+  { method: 'POST', pattern: '/v1/admin/users', handler: createUser },
   { method: 'POST', pattern: '/v1/admin/users/:userId/rotate', handler: rotateUser },
   { method: 'POST', pattern: '/v1/admin/users/:userId/revoke', handler: revokeUser },
   { method: 'GET', pattern: '/v1/admin/audit', handler: listAudit },
@@ -469,6 +470,42 @@ async function targetUser(params: Record<string, string>, deps: Deps): Promise<A
   if (!target) throw new HttpError(404, 'User not found');
   if (target.role === 'admin') throw new HttpError(403, 'Admin accounts are managed with add-user');
   return target;
+}
+
+/**
+ * Creates an ordinary user linked to at least one hub; the token is returned
+ * once. Admin accounts are never created here: a stolen admin session must not
+ * be able to leave a second admin behind.
+ */
+async function createUser(req: ApiRequest, _p: Record<string, string>, deps: Deps) {
+  const admin = await authUser(req, deps);
+  requireAdmin(admin);
+  const input = parseJsonBody<{ name?: unknown; hubIds?: unknown; role?: unknown }>(req);
+  if (input.role !== undefined && input.role !== 'user') {
+    throw new HttpError(403, 'Admin accounts are managed with add-user');
+  }
+  // The same rules as for camera names: trimmed, short, printable.
+  const name = validCameraName(input.name);
+  if (name === undefined) {
+    throw new HttpError(400, `name must be 1-${MAX_CAMERA_NAME} printable characters`);
+  }
+  if (
+    !Array.isArray(input.hubIds) ||
+    input.hubIds.length === 0 ||
+    !input.hubIds.every((h): h is string => typeof h === 'string')
+  ) {
+    throw new HttpError(400, 'hubIds must name at least one hub');
+  }
+  const hubIds = [...new Set(input.hubIds)];
+  const result = await createAppUser({ admin: 'createAppUser', name, hubIds }, deps);
+  if (!result.ok) throw new HttpError(400, result.error);
+  await deps.store.addAudit({
+    at: deps.now(),
+    actor: admin.userId,
+    action: 'createUser',
+    target: result.userId,
+  });
+  return json(201, { userId: result.userId, name, token: result.token });
 }
 
 /** New token for a user; the old link stops working. The token is returned once. */
