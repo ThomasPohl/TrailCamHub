@@ -42,6 +42,7 @@ import {
   type StateFilter,
 } from './grouping';
 import {
+  chargingText,
   badgeText,
   cameraClock,
   cameraHints,
@@ -1506,7 +1507,9 @@ function HubChip({ status, now }: { status: GalleryStatus; now: number }) {
         {status.hubBatPercent !== undefined && (
           <>
             <dt>Akku des Hubs</dt>
-            <dd>{status.hubBatPercent} %</dd>
+            <dd>
+              {status.hubBatPercent} %{chargingText(status.hubCharging, status.hubChargeRate)}
+            </dd>
           </>
         )}
         {status.hubBatTemperature !== undefined && (

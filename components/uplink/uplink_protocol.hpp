@@ -151,6 +151,10 @@ struct CheckinRequest {
     // The cell is being charged, -1 = unknown (#421). The gauge reads 100 %
     // while charging, so the percentage means little then.
     int hub_charging = -1;
+    // Change of the charge in 0.1 %/h, negative while discharging, as the
+    // gauge estimates it; left out when unknown.
+    bool has_hub_charge_rate = false;
+    int hub_charge_rate_decipercent = 0;
     std::int64_t hub_bat_millivolts = -1;  // cell voltage, -1 = unknown
     // Temperature of the cell in 0.1 degrees Celsius; left out when unknown.
     bool has_hub_bat_temperature = false;

@@ -282,6 +282,13 @@ export function skipReasonText(reason: string): string {
   return SKIP_REASON[reason] ?? reason;
 }
 
+/** " (lädt, +12,5 %/h)" while charging, without a rate " (lädt)"; else empty. */
+export function chargingText(charging?: boolean, chargeRate?: number): string {
+  if (!charging) return '';
+  if (chargeRate === undefined || chargeRate <= 0) return ' (lädt)';
+  return ` (lädt, +${chargeRate.toFixed(1).replace('.', ',')} %/h)`;
+}
+
 /** "4,5 °C". */
 export function temperatureText(celsius: number): string {
   return `${celsius.toFixed(1).replace('.', ',')} °C`;

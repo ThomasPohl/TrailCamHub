@@ -13,6 +13,9 @@ struct Reading {
     int millivolts = -1;     // cell voltage; -1 = unknown
     int percent = -1;        // the percentage that is reported; -1 = unknown
     int gauge_percent = -1;  // the gauge's own state of charge; -1 = unknown
+    // Whether the gauge gave its charge rate; without it the two values below
+    // mean nothing.
+    bool rate_known = false;
     // Change of the charge in 0.001 %/h (MAX17048 CRATE); 0 when unknown.
     int rate_millipercent_per_hour = 0;
     // The cell is being charged (e.g. by the solar panel).

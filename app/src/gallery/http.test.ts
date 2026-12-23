@@ -7,6 +7,8 @@ const camera = {
   name: 'Garten',
   hubLastSeen: 1_000,
   hubBatPercent: 80,
+  hubCharging: true,
+  hubChargeRate: 12.5,
   hubBatTemperature: 4.5,
   hubSchedule: { nextCheckinAt: 2_800 },
 } as unknown as Camera;
@@ -57,6 +59,8 @@ describe('HttpGalleryApi', () => {
       lastContact: 1_000,
       nextContact: 2_800,
       hubBatPercent: 80,
+      hubCharging: true,
+      hubChargeRate: 12.5,
       hubBatTemperature: 4.5,
       cameras: [{ camId: 'CAM1', name: 'Garten' }],
     });

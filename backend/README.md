@@ -196,6 +196,8 @@ request (and TLS handshake) however many cameras there are — important over LT
    {
      "hubFirmware": "0.5.0",
      "hubBatPercent": 91,
+     "hubCharging": true,
+     "hubChargeRate": 12.5,
      "hubBatTemperature": 4.5,
      "maxThumbUploads": 2,
      "schedule": {

@@ -90,6 +90,10 @@ export interface GalleryStatus {
   nextContact?: number;
   /** Hub battery in percent; absent if unknown. */
   hubBatPercent?: number;
+  /** The hub's cell was charging at the last contact; absent if unknown. */
+  hubCharging?: boolean;
+  /** Change of its charge in %/h (the gauge's estimate); absent from older firmware. */
+  hubChargeRate?: number;
   /** Temperature of the hub's cell, °C; absent without a sensor. */
   hubBatTemperature?: number;
   /** The hub the schedule belongs to (the one heard from most recently); absent if unknown. */
@@ -149,6 +153,8 @@ export interface Sample {
   batPercent?: number;
   /** The hub was charging at this value, so the percentage means little (#421). */
   charging?: boolean;
+  /** Change of the hub's charge in %/h at this value. */
+  chargeRate?: number;
   /** Cell voltage of the hub, mV (#421). */
   millivolts?: number;
   sdFreeMB?: number;
@@ -209,6 +215,10 @@ export interface AdminHub {
   name: string;
   firmware?: string;
   batPercent?: number;
+  /** The hub's cell was charging at the last contact; absent if unknown. */
+  charging?: boolean;
+  /** Change of its charge in %/h (the gauge's estimate); absent from older firmware. */
+  chargeRate?: number;
   /** Temperature of the hub's cell, °C; absent without a sensor. */
   batTemperature?: number;
   /** How the last check-in came in (#149). */

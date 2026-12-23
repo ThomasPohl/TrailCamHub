@@ -300,7 +300,12 @@ leaves out `hubBatPercent`, so no battery history is stored. The reported percen
 instead, along a typical Li-ion curve between `CONFIG_HUB_BATTERY_EMPTY_MV`
 (3300) and `CONFIG_HUB_BATTERY_FULL_MV` (4200). The gauge's charge rate
 (`CRATE`, register `0x16`) tells whether the cell is being charged (at least
-+0.5 %/h, e.g. by the solar panel); `status` and the log show it.
++0.5 %/h, e.g. by the solar panel); `status` and the log show it. The check-in
+carries both (`hubCharging`, `hubChargeRate` in %/h with one decimal, negative
+while discharging); the gallery's hub line, the admin view and the tooltip of
+the battery chart show the rate while the cell charges. It is the change of the
+gauge's own estimate, not a measured current: right after the charger is
+connected it can be far too high.
 
 ### Temperature of the cell
 

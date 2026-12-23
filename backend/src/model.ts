@@ -116,6 +116,10 @@ export interface HubRecord {
   keyHash: string;
   firmware?: string;
   batPercent?: number;
+  /** The hub's cell was charging at the last check-in; absent if unknown. */
+  charging?: boolean;
+  /** Change of its charge in %/h as the gauge estimates it, negative while discharging. */
+  chargeRate?: number;
   /** Temperature of the hub's cell, °C, from an optional sensor. */
   batTemperature?: number;
   /** Power mode the hub runs in, as reported at the last check-in (#416). */
@@ -378,6 +382,8 @@ export interface Sample {
   batPercent?: number;
   /** The hub was charging at this value; the gauge reads 100 % then (#421). */
   charging?: boolean;
+  /** Change of the hub's charge in %/h at this value. */
+  chargeRate?: number;
   /** Cell voltage of the hub, mV (#421). */
   millivolts?: number;
   sdFreeMB?: number;
@@ -469,6 +475,10 @@ export interface AdminHub {
   name: string;
   firmware?: string;
   batPercent?: number;
+  /** The hub's cell was charging at the last check-in; absent if unknown. */
+  charging?: boolean;
+  /** Change of its charge in %/h as the gauge estimates it, negative while discharging. */
+  chargeRate?: number;
   /** Temperature of the hub's cell, °C, from an optional sensor. */
   batTemperature?: number;
   powerMode?: HubPowerMode;
@@ -524,6 +534,10 @@ export interface Camera {
   /** The name set on the camera itself (often a default such as "0000"). */
   cameraName?: string;
   hubBatPercent?: number;
+  /** The hub's cell was charging at the last check-in; absent if unknown. */
+  hubCharging?: boolean;
+  /** Change of its charge in %/h as the gauge estimates it, negative while discharging. */
+  hubChargeRate?: number;
   /** Temperature of the hub's cell, °C, from an optional sensor. */
   hubBatTemperature?: number;
   lastSeen: number;
@@ -641,6 +655,8 @@ export interface CheckinRequest {
   hubPowerMode?: HubPowerMode;
   /** The cell is being charged (#421); older firmware does not send it. */
   hubCharging?: boolean;
+  /** Change of the charge in %/h, negative while discharging; raw. */
+  hubChargeRate?: number;
   /** Cell voltage in mV (#421). */
   hubBatMillivolts?: number;
   /** Temperature of the hub's cell, °C, from an optional sensor; raw. */

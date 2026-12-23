@@ -485,6 +485,24 @@ TEST_CASE("uplink: charging state and cell voltage in the check-in (#421)")
           std::string::npos);
 }
 
+TEST_CASE("uplink: charge rate of the hub's cell in the check-in")
+{
+    CheckinRequest request;
+    CHECK(build_checkin_json(request).find("hubChargeRate") ==
+          std::string::npos);
+    request.has_hub_charge_rate = true;
+    const auto sent = [&request](int decipercent, const char *expected) {
+        request.hub_charge_rate_decipercent = decipercent;
+        const std::string field =
+            std::string("\"hubChargeRate\":") + expected + ",";
+        return build_checkin_json(request).find(field) != std::string::npos;
+    };
+    CHECK(sent(725, "72.5"));
+    CHECK(sent(0, "0.0"));
+    CHECK(sent(-4, "-0.4"));
+    CHECK(sent(-133, "-13.3"));
+}
+
 TEST_CASE("uplink: temperature of the hub's cell in the check-in")
 {
     CheckinRequest request;

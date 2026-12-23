@@ -83,6 +83,14 @@ describe('hub faults (#265)', () => {
   it('reports low batteries of hub and cameras', () => {
     expect(kinds(hubFaults(hub({ batPercent: 8 }), [], NOW))).toEqual(['hubBatteryCritical']);
     expect(kinds(hubFaults(hub({ batPercent: 20 }), [], NOW))).toEqual(['hubBatteryLow']);
+    // Charging: a low battery is no fault, a critical one still is.
+    expect(hubFaults(hub({ batPercent: 20, charging: true }), [], NOW)).toEqual([]);
+    expect(kinds(hubFaults(hub({ batPercent: 20, charging: false }), [], NOW))).toEqual([
+      'hubBatteryLow',
+    ]);
+    expect(kinds(hubFaults(hub({ batPercent: 8, charging: true }), [], NOW))).toEqual([
+      'hubBatteryCritical',
+    ]);
     const stretched = hub({ schedule: { ...hub().schedule!, stretch: 'hubBatteryCritical' } });
     expect(kinds(hubFaults(stretched, [], NOW))).toEqual(['hubBatteryCritical']);
 

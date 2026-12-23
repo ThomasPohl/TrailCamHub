@@ -126,7 +126,12 @@ esp_err_t run_backend(const hub_config::Settings &settings, Report &report)
         if (hub_battery::read(battery)) {
             request.hub_bat_percent = battery.percent;
             request.hub_bat_millivolts = battery.millivolts;
-            request.hub_charging = battery.charging ? 1 : 0;
+            if (battery.rate_known) {
+                request.hub_charging = battery.charging ? 1 : 0;
+                request.has_hub_charge_rate = true;
+                request.hub_charge_rate_decipercent =
+                    battery.rate_millipercent_per_hour / 100;
+            }
         }
         int decidegrees = 0;
         if (hub_battery::read_temperature(decidegrees)) {

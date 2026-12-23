@@ -22,6 +22,8 @@ export type HubTelemetry = Partial<
     HubRecord,
     | 'firmware'
     | 'batPercent'
+    | 'charging'
+    | 'chargeRate'
     | 'batTemperature'
     | 'powerMode'
     | 'schedule'
