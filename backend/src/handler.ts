@@ -2,6 +2,7 @@ import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from '
 import { handleAdmin, isAdminEvent, type AdminEvent, type AdminResult } from './admin';
 import { handleRequest, type Deps } from './api';
 import { cognitoAdminSignIn, type AdminSignIn } from './auth/cognito';
+import { cognitoConnectorSignIn, type ConnectorSignIn } from './auth/connector';
 import { runFaultMail, SesMailer, type FaultMailResult } from './fault-mail';
 import { runUserMail } from './user-mail';
 import type { ApiRequest } from './http';
@@ -21,6 +22,12 @@ function adminSignIn(): AdminSignIn | undefined {
   return pool && client && domain ? cognitoAdminSignIn(pool, client, domain) : undefined;
 }
 
+/** Sign-in of the Claude connector (#552), with the same user pool. */
+function connectorSignIn(): ConnectorSignIn | undefined {
+  const { COGNITO_USER_POOL_ID: pool, COGNITO_DOMAIN: domain } = process.env;
+  return pool && domain ? cognitoConnectorSignIn(pool, domain) : undefined;
+}
+
 let deps: Deps | undefined;
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -31,6 +38,7 @@ function getDeps(): Deps {
     storage: new S3MediaStorage(requireEnv('MEDIA_BUCKET')),
     now,
     adminSignIn: adminSignIn(),
+    connector: connectorSignIn(),
   };
   return deps;
 }
@@ -47,6 +55,7 @@ export function toApiRequest(event: APIGatewayProxyEventV2): ApiRequest {
   return {
     method: event.requestContext.http.method.toUpperCase(),
     path: event.rawPath,
+    host: event.requestContext.domainName,
     headers,
     body,
   };

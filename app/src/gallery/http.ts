@@ -20,6 +20,7 @@ import type {
   ShareLink,
   ShareOptions,
   RecordingState,
+  ServiceAccess,
 } from './types';
 
 /** A reason from the hub or backend in words the user can understand. */
@@ -565,6 +566,24 @@ export class HttpGalleryApi implements GalleryApi {
     );
     this.session = { value: result.session, expiresAt: result.expiresAt };
     this.saveSession();
+  }
+
+  async serviceAccess(): Promise<ServiceAccess> {
+    try {
+      return await this.request<ServiceAccess>('GET', '/v1/admin/service');
+    } catch (error) {
+      // An older backend does not know it.
+      if (error instanceof ApiError && error.status === 404) return { available: false };
+      throw error;
+    }
+  }
+
+  async enableService(hubIds: string[]): Promise<void> {
+    await this.request('POST', '/v1/admin/service', { hubIds });
+  }
+
+  async endService(): Promise<void> {
+    await this.request('POST', '/v1/admin/service/end');
   }
 
   adminUsers(): Promise<AdminUser[]> {

@@ -48,6 +48,10 @@ Everything is defined in [`template.yaml`](template.yaml) (AWS SAM).
 | POST   | `/v1/admin/users/{id}/rotate`                  | admin session          | New token of a user, returned once (#259)                            |
 | POST   | `/v1/admin/users/{id}/revoke`                  | admin session          | Locks a user out until a new token (#259)                            |
 | GET    | `/v1/admin/audit`                              | admin session          | Last 50 audit entries (#259)                                         |
+| GET    | `/v1/admin/service`                            | admin session          | The access for Claude: state, address, client id, connections (#552) |
+| POST   | `/v1/admin/service`                            | admin session          | Switches it on for `hubIds`                                          |
+| POST   | `/v1/admin/service/end`                        | admin session          | Ends it with all connections                                         |
+| POST   | `/mcp`                                         | connector token        | MCP server for Claude; 404 while switched off                        |
 | POST   | `/v1/hubs/{hubId}/schedule`                    | app user               | Same as the PUT; the apps use it (CORS, #286)                        |
 | GET    | `/v1/cameras/{camId}/media`                    | app user               | Recordings with uploaded thumbnails                                  |
 | POST   | `/v1/cameras/{camId}/commands`                 | app user               | `{"type":"requestVideo","mediaId":3987654321}`                       |
@@ -142,6 +146,25 @@ again only after step 3.
 Lost authenticator: delete the login (`aws cognito-idp admin-delete-user
 --user-pool-id <AdminUserPoolId output> --username <adminId>`) and repeat step 3.
 Deleting the stack or switching back to `false` keeps the user pool.
+
+**Read-only access for Claude** (#552, needs the Cognito sign-in above): a small
+remote MCP server on `/mcp` (`src/mcp.ts`). An admin switches it on under
+_Verwaltung_ → _Zugang für Claude_ and chooses the hubs; until then, and after
+ending it, `/mcp` and its `/.well-known/` documents answer 404.
+
+- Tools: `list_hubs`, `get_battery_history`, `get_data_usage`, `get_admin_log`.
+  None changes anything. The answers hold no pictures, mail addresses, tokens or
+  location (nor sun times or the next camera read, which would hint at it).
+- Set-up: in Claude, add a custom connector with the address and the OAuth client
+  id that the admin view shows, leave the client secret empty, and sign in as
+  admin. Any admin login of the user pool can connect; there is no extra consent
+  page. Every new connection is in the audit log.
+- A token counts only for this address, with the scope `read`, while the admin
+  who connected is not locked out. It opens nothing under `/v1/`.
+- Ending the access works at once and for good: the old connection stays dead
+  when the access is switched on again.
+- The sign-in lasts up to 365 days, so scheduled runs work without a new login.
+  At most 1,000 tool calls per UTC day; reading is logged once a day.
 
 **Admin view and faults** (#264, #265): `GET /v1/admin/hubs` (admin only)
 lists every hub with its reported state and schedule, the schedule set in the

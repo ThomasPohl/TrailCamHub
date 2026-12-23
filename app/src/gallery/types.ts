@@ -123,11 +123,25 @@ export interface Me {
 export interface AdminUser {
   userId: number;
   name: string;
-  role: 'user' | 'admin';
+  /** `service`: the access for Claude (#552). */
+  role: 'user' | 'admin' | 'service';
   /** Locked out: his link does not work until he gets a new one. */
   locked: boolean;
   hubIds: string[];
 }
+
+/** The read-only access for Claude (#552); not available without Cognito. */
+export type ServiceAccess =
+  | { available: false }
+  | {
+      available: true;
+      enabled: boolean;
+      /** What to enter in Claude. */
+      url: string;
+      clientId?: string;
+      /** Connections that were used and not ended, the latest first. */
+      connections: Array<{ since: number; lastUsed: number }>;
+    };
 
 /** One line of the admin audit log (#259); `at` in Unix seconds. */
 export interface AuditEntry {
@@ -141,6 +155,10 @@ export interface AuditEntry {
     | 'setUserHubs'
     | 'rotateUser'
     | 'revokeUser'
+    | 'serviceEnabled'
+    | 'serviceEnded'
+    | 'serviceConnected'
+    | 'serviceRead'
     | 'shareCreated'
     | 'shareRevoked';
   target?: number;
@@ -258,7 +276,7 @@ export interface AdminHub {
   schedule?: HubSchedule;
   scheduleConfig: ScheduleConfig;
   cameras: Camera[];
-  users: Array<{ userId: number; name?: string; role?: 'user' | 'admin' }>;
+  users: Array<{ userId: number; name?: string; role?: AdminUser['role'] }>;
   /** Errors first (#265). */
   faults: Fault[];
   /**
@@ -372,6 +390,12 @@ export interface GalleryApi {
   canSignOut(): boolean;
   /** Ends the Cognito sign-in and leaves the page. */
   signOut(): Promise<void>;
+  /** Admin only: the access for Claude (#552). */
+  serviceAccess(): Promise<ServiceAccess>;
+  /** Admin only: switches it on for these hubs. */
+  enableService(hubIds: string[]): Promise<void>;
+  /** Admin only: ends it at once, with all its connections. */
+  endService(): Promise<void>;
   /** Admin only: every user, also those without a hub (#552). */
   adminUsers(): Promise<AdminUser[]>;
   /** Admin only: replaces the hubs an ordinary user sees (#552). */

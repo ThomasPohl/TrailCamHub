@@ -1,6 +1,7 @@
 import type {
   AppUser,
   AuditEntry,
+  ServiceGrant,
   ShareRecord,
   CameraRecord,
   CommandRecord,
@@ -110,6 +111,17 @@ export interface Store {
   getAppUser(userId: number): Promise<AppUser | undefined>;
   /** Every gallery user, sorted by name. A table scan: only for the admin view. */
   listAppUsers(): Promise<AppUser[]>;
+
+  /**
+   * Notes that a sign-in of the Claude connector was used (#552). `ended`:
+   * an admin ended it, nothing is noted.
+   */
+  touchServiceGrant(id: string, at: number): Promise<'new' | 'known' | 'ended'>;
+  listServiceGrants(): Promise<ServiceGrant[]>;
+  /** Ends every sign-in of the connector for good. */
+  endServiceGrants(at: number): Promise<void>;
+  /** Counts a tool call; returns the calls of that UTC day including this one. */
+  countServiceCall(day: string): Promise<number>;
 
   /** Appends to the admin audit log (#259). */
   addAudit(entry: AuditEntry): Promise<void>;
