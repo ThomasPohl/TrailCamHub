@@ -191,6 +191,13 @@ Resources:
             - Effect: Allow
               Action: s3:ListBucket
               Resource: !GetAtt MediaBucket.Arn
+            # The admin view shows the client id of the Claude connector (#552).
+            - !If
+              - AdminSignInEnabled
+              - Effect: Allow
+                Action: cognito-idp:ListUserPoolClients
+                Resource: !GetAtt AdminUserPool.Arn
+              - !Ref AWS::NoValue
       FunctionUrlConfig:
         AuthType: NONE
         Cors:
@@ -278,6 +285,57 @@ Resources:
     Properties:
       UserPoolId: !Ref AdminUserPool
       ClientId: !Ref GalleryClient
+      UseCognitoProvidedValues: true
+
+  # Read-only access for Claude (#552). It answers only while an admin has
+  # switched it on in the gallery. The identifier must be the address entered
+  # in Claude: Cognito puts it into the token as its audience.
+  ConnectorApi:
+    Type: AWS::Cognito::UserPoolResourceServer
+    Condition: AdminSignInEnabled
+    Properties:
+      UserPoolId: !Ref AdminUserPool
+      Name: Claude connector
+      Identifier: !Sub '${ApiFunctionUrl.FunctionUrl}mcp'
+      Scopes:
+        - ScopeName: read
+          ScopeDescription: Read the state of the hubs
+
+  # The backend finds this client by its name (auth/connector.ts).
+  ConnectorClient:
+    Type: AWS::Cognito::UserPoolClient
+    Condition: AdminSignInEnabled
+    DependsOn: ConnectorApi
+    Properties:
+      ClientName: claude
+      UserPoolId: !Ref AdminUserPool
+      GenerateSecret: false
+      SupportedIdentityProviders: [COGNITO]
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [!Sub '${ApiFunctionUrl.FunctionUrl}mcp/read']
+      CallbackURLs: [https://claude.ai/api/mcp/auth_callback]
+      ExplicitAuthFlows: [ALLOW_USER_SRP_AUTH]
+      PreventUserExistenceErrors: ENABLED
+      EnableTokenRevocation: true
+      RefreshTokenRotation:
+        Feature: ENABLED
+        RetryGracePeriodSeconds: 60
+      AccessTokenValidity: 60
+      IdTokenValidity: 60
+      # Scheduled runs need no new login for a year; the admin can end it any time.
+      RefreshTokenValidity: 365
+      TokenValidityUnits:
+        AccessToken: minutes
+        IdToken: minutes
+        RefreshToken: days
+
+  ConnectorClientBranding:
+    Type: AWS::Cognito::ManagedLoginBranding
+    Condition: AdminSignInEnabled
+    Properties:
+      UserPoolId: !Ref AdminUserPool
+      ClientId: !Ref ConnectorClient
       UseCognitoProvidedValues: true
 
   # Mails the operator about new faults (#265), every 30 minutes. A silent hub

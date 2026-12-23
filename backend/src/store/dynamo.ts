@@ -15,6 +15,7 @@ import {
 import type {
   AppUser,
   AuditEntry,
+  ServiceGrant,
   ShareRecord,
   CameraRecord,
   CommandRecord,
@@ -30,7 +31,7 @@ import type {
   ScheduleConfig,
   VideoState,
 } from '../model';
-import { AUDIT_KEEP_S, HISTORY_KEEP_S } from '../model';
+import { AUDIT_KEEP_S, HISTORY_KEEP_S, SERVICE_GRANT_KEEP_S } from '../model';
 import type { CameraTelemetry, HubTelemetry, Store } from './types';
 
 /*
@@ -41,6 +42,8 @@ import type { CameraTelemetry, HubTelemetry, Store } from './types';
  *   HUB#<hubId>  / USER#<id>              hub → user link (who gets notified)
  *   USER#<id>    / APP                    gallery app user (token hash, role, TOTP)
  *   AUDIT        / <at>#<random>          admin audit log entry (ttl)
+ *   SERVICE      / GRANT#<id>             sign-in of the Claude connector (ttl, #552)
+ *   SERVICE      / CALLS#<day>            its tool calls on a UTC day (ttl)
  *   SHARE#<hash> / META                   share link by token hash (ttl, #444)
  *   USER#<id>    / SHARE#<created>#<id>   share link of its owner (ttl)
  *   CAM#<camId>  / META                   camera record (with hubId)
@@ -381,6 +384,70 @@ export class DynamoStore implements Store {
         Key: { PK: userPk(share.createdBy), SK: userShareSk(share) },
       }),
     );
+  }
+
+  async touchServiceGrant(id: string, at: number): Promise<'new' | 'known' | 'ended'> {
+    try {
+      const result = await this.db.send(
+        new UpdateCommand({
+          TableName: this.table,
+          Key: { PK: 'SERVICE', SK: `GRANT#${id}` },
+          ConditionExpression: 'attribute_not_exists(#ended)',
+          UpdateExpression:
+            'SET #id = :id, #first = if_not_exists(#first, :at), #last = :at, #ttl = :ttl',
+          ExpressionAttributeNames: {
+            '#id': 'id',
+            '#first': 'first',
+            '#last': 'last',
+            '#ended': 'ended',
+            '#ttl': 'ttl',
+          },
+          ExpressionAttributeValues: { ':id': id, ':at': at, ':ttl': at + SERVICE_GRANT_KEEP_S },
+          ReturnValues: 'ALL_OLD',
+        }),
+      );
+      return result.Attributes ? 'known' : 'new';
+    } catch (error) {
+      if (error instanceof ConditionalCheckFailedException) return 'ended';
+      throw error;
+    }
+  }
+
+  async listServiceGrants(): Promise<ServiceGrant[]> {
+    const items = await this.queryPrefix('SERVICE', 'GRANT#');
+    return items.map((item) => strip<ServiceGrant>(item));
+  }
+
+  async endServiceGrants(at: number): Promise<void> {
+    for (const grant of await this.listServiceGrants()) {
+      if (grant.ended !== undefined) continue;
+      await this.db.send(
+        new UpdateCommand({
+          TableName: this.table,
+          Key: { PK: 'SERVICE', SK: `GRANT#${grant.id}` },
+          UpdateExpression: 'SET #ended = :at, #ttl = :ttl',
+          ExpressionAttributeNames: { '#ended': 'ended', '#ttl': 'ttl' },
+          ExpressionAttributeValues: { ':at': at, ':ttl': at + SERVICE_GRANT_KEEP_S },
+        }),
+      );
+    }
+  }
+
+  async countServiceCall(day: string): Promise<number> {
+    const result = await this.db.send(
+      new UpdateCommand({
+        TableName: this.table,
+        Key: { PK: 'SERVICE', SK: `CALLS#${day}` },
+        UpdateExpression: 'ADD #calls :one SET #ttl = :ttl',
+        ExpressionAttributeNames: { '#calls': 'calls', '#ttl': 'ttl' },
+        ExpressionAttributeValues: {
+          ':one': 1,
+          ':ttl': Math.floor(Date.parse(`${day}T00:00:00Z`) / 1000) + 7 * 24 * 60 * 60,
+        },
+        ReturnValues: 'UPDATED_NEW',
+      }),
+    );
+    return Number(result.Attributes?.calls);
   }
 
   async addAudit(entry: AuditEntry): Promise<void> {

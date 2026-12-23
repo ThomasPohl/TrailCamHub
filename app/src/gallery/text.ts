@@ -394,3 +394,6 @@ export function badgeText(
       return 'Fehlgeschlagen';
   }
 }
+
+export const errorText = (error: unknown) =>
+  error instanceof Error ? error.message : String(error);

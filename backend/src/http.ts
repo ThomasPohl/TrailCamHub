@@ -5,6 +5,8 @@ export interface ApiRequest {
   path: string;
   /** Lower-case header names. */
   headers: Record<string, string | undefined>;
+  /** The function's own host name, set by AWS and not by the caller. */
+  host?: string;
   body?: string;
 }
 

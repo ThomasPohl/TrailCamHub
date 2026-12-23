@@ -277,6 +277,33 @@ describe('GalleryApp', () => {
     expect((await api.adminUsers())[0]?.hubIds).toEqual([]);
   });
 
+  it('switches the access for Claude on and off', async () => {
+    const api = new DemoGalleryApi(() => 1_000_000, 20, true);
+    render(
+      <GalleryApp
+        api={api}
+        folder={fakeFolder({ kind: 'none' })}
+        now={() => 1_000_000}
+        pollMs={0}
+      />,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Verwaltung (2)' }));
+    fireEvent.click(await screen.findByRole('button', { name: 'Zugang einschalten' }));
+    const url = await screen.findByLabelText('Adresse');
+    expect((url as HTMLInputElement).value).toMatch(/\/mcp$/);
+    expect(screen.getByLabelText('OAuth-Client-ID')).toBeInTheDocument();
+    // Claude is in the list of users with hubs, but has no link to renew.
+    const group = await screen.findByRole('group', { name: 'Hubs für Claude' });
+    expect(within(group).getByRole('checkbox', { name: 'Garten' })).toBeChecked();
+    const row = group.closest('li') as HTMLElement;
+    expect(within(row).queryByRole('button', { name: 'Neuer Link' })).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Beenden …' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Zugang beenden' }));
+    expect(await screen.findByText('Claude (ausgeschaltet)')).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Zugang einschalten' })).toBeInTheDocument();
+  });
+
   it('offers the admin view only to the admin', async () => {
     const user = new DemoGalleryApi(() => 1_000_000, 20);
     const { unmount } = render(

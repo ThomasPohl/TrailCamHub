@@ -1,6 +1,7 @@
 import type {
   AppUser,
   AuditEntry,
+  ServiceGrant,
   ShareRecord,
   CameraRecord,
   CommandRecord,
@@ -33,6 +34,8 @@ export class MemoryStore implements Store {
   private readonly commands = new Map<string, Map<string, CommandRecord>>();
   private readonly appUsers = new Map<number, AppUser>();
   private readonly audit: AuditEntry[] = [];
+  private readonly serviceGrants = new Map<string, ServiceGrant>();
+  private readonly serviceCalls = new Map<string, number>();
   private readonly samples = new Map<string, Sample[]>();
   private readonly firmwareChanges = new Map<string, FirmwareChange[]>();
   private readonly usage = new Map<string, DataUsageDay & { hubId: string }>();
@@ -205,6 +208,27 @@ export class MemoryStore implements Store {
 
   async deleteShare(share: ShareRecord): Promise<void> {
     this.shares.delete(share.tokenHash);
+  }
+
+  async touchServiceGrant(id: string, at: number): Promise<'new' | 'known' | 'ended'> {
+    const grant = this.serviceGrants.get(id);
+    if (grant?.ended !== undefined) return 'ended';
+    this.serviceGrants.set(id, { id, first: grant?.first ?? at, last: at });
+    return grant ? 'known' : 'new';
+  }
+
+  async listServiceGrants(): Promise<ServiceGrant[]> {
+    return [...this.serviceGrants.values()].map((grant) => ({ ...grant }));
+  }
+
+  async endServiceGrants(at: number): Promise<void> {
+    for (const grant of this.serviceGrants.values()) grant.ended ??= at;
+  }
+
+  async countServiceCall(day: string): Promise<number> {
+    const calls = (this.serviceCalls.get(day) ?? 0) + 1;
+    this.serviceCalls.set(day, calls);
+    return calls;
   }
 
   async addAudit(entry: AuditEntry): Promise<void> {

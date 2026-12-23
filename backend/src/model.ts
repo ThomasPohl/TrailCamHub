@@ -304,9 +304,12 @@ export interface CommandRecord {
 export interface AppUser {
   userId: number;
   name: string;
-  role: 'user' | 'admin';
+  /** `service`: the access for Claude (#552); there is one, and it has no token. */
+  role: 'user' | 'admin' | 'service';
   tokenHash: string;
   created: number;
+  /** Service only: switched on by an admin. */
+  serviceEnabled?: boolean;
   /** Mail address for hub notices (#445), set by the admin. Absent: no mail. */
   email?: string;
   /** Which notices are mailed to `email` (#445); everything off when absent. */
@@ -344,6 +347,10 @@ export interface AuditEntry {
     | 'setUserHubs'
     | 'rotateUser'
     | 'revokeUser'
+    | 'serviceEnabled'
+    | 'serviceEnded'
+    | 'serviceConnected'
+    | 'serviceRead'
     | 'shareCreated'
     | 'shareRevoked';
   /** User the action was about, if any. */
@@ -369,6 +376,18 @@ export interface ShareRecord {
   created: number;
   expiresAt: number;
 }
+
+/** One sign-in of the Claude connector (#552); renewed tokens belong to the same one. */
+export interface ServiceGrant {
+  id: string;
+  first: number;
+  last: number;
+  /** When an admin ended it; it never works again. */
+  ended?: number;
+}
+
+/** Longer than the connector's refresh token (365 days, template.yaml). */
+export const SERVICE_GRANT_KEEP_S = 400 * 24 * 60 * 60;
 
 export const AUDIT_KEEP_S = 90 * 24 * 60 * 60;
 
@@ -499,7 +518,7 @@ export interface AdminHub {
   scheduleConfig: ScheduleConfig;
   cameras: Camera[];
   /** Users linked to the hub. */
-  users: Array<{ userId: number; name?: string; role?: 'user' | 'admin' }>;
+  users: Array<{ userId: number; name?: string; role?: AppUser['role'] }>;
   /** Errors first (#265). */
   faults: Fault[];
   /** The last firmware changes, newest first (#149). */

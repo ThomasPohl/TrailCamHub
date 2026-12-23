@@ -10,6 +10,7 @@ import { parseDeviceKey, verifySecret } from './auth/device';
 import { verifyTotp } from './auth/totp';
 import { createAppUser, revokeAppUser } from './admin';
 import type { AdminSignIn } from './auth/cognito';
+import type { ConnectorSignIn } from './auth/connector';
 import {
   deleteInBackend,
   deleteTargetsOf,
@@ -39,7 +40,6 @@ import type {
   CameraCheckin,
   CameraRecord,
   DataUsageReport,
-  HubUsage,
   CameraReport,
   CheckinRequest,
   CheckinResponse,
@@ -52,7 +52,6 @@ import type {
   HubPowerMode,
   PowerSetting,
   HubUplink,
-  HubHistory,
   HubSchedule,
   MediaItem,
   MediaRecord,
@@ -64,7 +63,16 @@ import type {
   SdCardState,
 } from './model';
 import { hubFaults, userFaults } from './faults';
+import { historyOf, usageOf, utcDay } from './hub-data';
 import { loadHubInputs } from './hub-inputs';
+import {
+  authServerMetadata,
+  connectorUrl,
+  handleMcp,
+  resourceMetadata,
+  SERVICE_NAME,
+  SERVICE_USER_ID,
+} from './mcp';
 import {
   approvedAddresses,
   parseDiscovered,
@@ -103,6 +111,8 @@ export interface Deps {
   newId?: () => string;
   /** Admin sign-in through Cognito (#552); absent when no user pool is deployed. */
   adminSignIn?: AdminSignIn;
+  /** Sign-in of the Claude connector (#552); absent like `adminSignIn`. */
+  connector?: ConnectorSignIn;
   config?: {
     /** Thumbnail upload URLs handed out per check-in, over all cameras. */
     maxThumbUploadsPerCheckin?: number;
@@ -187,6 +197,26 @@ const routes: Array<{ method: string; pattern: string; handler: Handler }> = [
   { method: 'POST', pattern: '/v1/admin/users/:userId/rotate', handler: rotateUser },
   { method: 'POST', pattern: '/v1/admin/users/:userId/revoke', handler: revokeUser },
   { method: 'GET', pattern: '/v1/admin/audit', handler: listAudit },
+  { method: 'GET', pattern: '/v1/admin/service', handler: serviceAccess },
+  { method: 'POST', pattern: '/v1/admin/service', handler: enableService },
+  { method: 'POST', pattern: '/v1/admin/service/end', handler: endService },
+  // Read-only access for Claude (#552); 404 until an admin switches it on.
+  { method: 'POST', pattern: '/mcp', handler: async (r, _p, d) => handleMcp(r, d) },
+  {
+    method: 'GET',
+    pattern: '/.well-known/oauth-protected-resource',
+    handler: async (r, _p, d) => resourceMetadata(r, d),
+  },
+  {
+    method: 'GET',
+    pattern: '/.well-known/oauth-protected-resource/mcp',
+    handler: async (r, _p, d) => resourceMetadata(r, d),
+  },
+  {
+    method: 'GET',
+    pattern: '/.well-known/oauth-authorization-server',
+    handler: async (r, _p, d) => authServerMetadata(r, d),
+  },
   { method: 'POST', pattern: '/v1/device/checkin', handler: checkin },
   { method: 'POST', pattern: '/v1/device/ack', handler: ack },
 ];
@@ -225,7 +255,7 @@ function bearer(req: ApiRequest, scheme: string): string {
 interface SignedIn {
   userId: number;
   name?: string;
-  role: 'user' | 'admin';
+  role: AppUser['role'];
   admin: boolean;
 }
 
@@ -554,7 +584,7 @@ async function listUsers(req: ApiRequest, _p: Record<string, string>, deps: Deps
         userId: user.userId,
         name: user.name,
         role: user.role,
-        locked: !user.tokenHash,
+        locked: user.role === 'service' ? !user.serviceEnabled : !user.tokenHash,
         hubIds: await deps.store.listUserHubIds(user.userId),
       })),
     ),
@@ -598,6 +628,7 @@ async function rotateUser(req: ApiRequest, params: Record<string, string>, deps:
   const admin = await authUser(req, deps);
   requireAdmin(admin);
   const target = await targetUser(params, deps);
+  refuseService(target);
   const result = await createAppUser({ admin: 'createAppUser', userId: target.userId }, deps);
   if (!result.ok) throw new HttpError(500, result.error);
   await deps.store.addAudit({
@@ -614,6 +645,7 @@ async function revokeUser(req: ApiRequest, params: Record<string, string>, deps:
   const admin = await authUser(req, deps);
   requireAdmin(admin);
   const target = await targetUser(params, deps);
+  refuseService(target);
   const result = await revokeAppUser({ admin: 'revokeAppUser', userId: target.userId }, deps);
   if (!result.ok) throw new HttpError(500, result.error);
   await deps.store.addAudit({
@@ -625,33 +657,95 @@ async function revokeUser(req: ApiRequest, params: Record<string, string>, deps:
   return json(200, { userId: target.userId, name: target.name });
 }
 
+/** The access for Claude never gets a token or a link; it is switched on and off instead. */
+function refuseService(target: AppUser): void {
+  if (target.role === 'service') throw new HttpError(403, 'This access has no link');
+}
+
+/** The access for Claude (#552): whether it is on, what to enter there, and its connections. */
+async function serviceAccess(req: ApiRequest, _p: Record<string, string>, deps: Deps) {
+  requireAdmin(await authUser(req, deps));
+  if (!deps.connector) return json(200, { available: false });
+  const service = await deps.store.getAppUser(SERVICE_USER_ID);
+  const grants = await deps.store.listServiceGrants();
+  return json(200, {
+    available: true,
+    enabled: service?.serviceEnabled === true,
+    url: connectorUrl(req),
+    clientId: await deps.connector.clientId(),
+    connections: grants
+      .filter((g) => g.ended === undefined)
+      .map((g) => ({ since: g.first, lastUsed: g.last }))
+      .sort((a, b) => b.lastUsed - a.lastUsed),
+  });
+}
+
+/** Switches the access for Claude on, for the hubs given; they can be changed like a user's. */
+async function enableService(req: ApiRequest, _p: Record<string, string>, deps: Deps) {
+  const admin = await authUser(req, deps);
+  requireAdmin(admin);
+  if (!deps.connector) throw new HttpError(404, 'Not found');
+  const { hubIds } = parseJsonBody<{ hubIds?: unknown }>(req);
+  if (
+    !Array.isArray(hubIds) ||
+    hubIds.length === 0 ||
+    !hubIds.every((h): h is string => typeof h === 'string' && ID_PATTERN.test(h))
+  ) {
+    throw new HttpError(400, 'hubIds must name at least one hub');
+  }
+  for (const hubId of hubIds) {
+    if (!(await deps.store.getHub(hubId))) throw new HttpError(400, 'Unknown hub');
+  }
+  // Exactly these hubs, also when the access had others before.
+  for (const hubId of await deps.store.listUserHubIds(SERVICE_USER_ID)) {
+    if (!hubIds.includes(hubId)) await deps.store.unlinkUser(SERVICE_USER_ID, hubId);
+  }
+  for (const hubId of new Set(hubIds)) await deps.store.linkUser(SERVICE_USER_ID, hubId);
+  const existing = await deps.store.getAppUser(SERVICE_USER_ID);
+  await deps.store.putAppUser({
+    userId: SERVICE_USER_ID,
+    name: SERVICE_NAME,
+    role: 'service',
+    tokenHash: '',
+    created: existing?.created ?? deps.now(),
+    serviceEnabled: true,
+  });
+  await deps.store.addAudit({
+    at: deps.now(),
+    actor: admin.userId,
+    action: 'serviceEnabled',
+    target: SERVICE_USER_ID,
+  });
+  return json(200, { enabled: true });
+}
+
+/**
+ * Ends the access for Claude at once. Its connections stay ended when the
+ * access is switched on again: Claude then has to be connected anew.
+ */
+async function endService(req: ApiRequest, _p: Record<string, string>, deps: Deps) {
+  const admin = await authUser(req, deps);
+  requireAdmin(admin);
+  const service = await deps.store.getAppUser(SERVICE_USER_ID);
+  if (service) {
+    // First the switch, so that no new connection slips in behind the list.
+    await deps.store.putAppUser({ ...service, serviceEnabled: false });
+    await deps.store.endServiceGrants(deps.now());
+    await deps.store.addAudit({
+      at: deps.now(),
+      actor: admin.userId,
+      action: 'serviceEnded',
+      target: SERVICE_USER_ID,
+    });
+  }
+  return json(200, { enabled: false });
+}
+
 const AUDIT_LIMIT = 50;
 
 async function listAudit(req: ApiRequest, _p: Record<string, string>, deps: Deps) {
   requireAdmin(await authUser(req, deps));
   return json(200, await deps.store.listAudit(AUDIT_LIMIT));
-}
-
-/** How far back the admin view shows the battery history (#76). */
-const HISTORY_VIEW_S = 30 * 24 * 60 * 60;
-
-/** Battery and SD samples of a hub and its cameras (#76). */
-async function historyOf(hubId: string, deps: Deps): Promise<HubHistory> {
-  const since = deps.now() - HISTORY_VIEW_S;
-  const history: HubHistory = {
-    hub: await deps.store.listSamples({ hubId }, since),
-    cameras: [],
-  };
-  for (const camId of await deps.store.listHubCameraIds(hubId)) {
-    const camera = await deps.store.getCamera(camId);
-    if (!camera || camera.hubId !== hubId) continue;
-    history.cameras.push({
-      camId,
-      name: camera.name,
-      samples: await deps.store.listSamples({ camId }, since),
-    });
-  }
-  return history;
 }
 
 /** For the admin: any hub. */
@@ -661,31 +755,13 @@ async function adminHistory(req: ApiRequest, params: Record<string, string>, dep
   const hubId = params.hubId ?? '';
   const hub = ID_PATTERN.test(hubId) ? await deps.store.getHub(hubId) : undefined;
   if (!hub) throw new HttpError(404, 'Hub not found');
-  return json(200, await historyOf(hubId, deps));
+  return json(200, await historyOf(deps.store, hubId, deps.now()));
 }
 
 /** For every user linked to the hub (#431). */
 async function hubHistory(req: ApiRequest, params: Record<string, string>, deps: Deps) {
   const hub = await userHub(req, params.hubId ?? '', deps);
-  return json(200, await historyOf(hub.hubId, deps));
-}
-
-/** UTC day of a Unix time, `YYYY-MM-DD`. */
-function utcDay(seconds: number): string {
-  return new Date(seconds * 1000).toISOString().slice(0, 10);
-}
-
-/**
- * The day sums of the previous and the current month, with a day of slack on
- * both sides so that the app can assign days to the month of its own time zone.
- */
-async function usageOf(hub: HubRecord, deps: Deps): Promise<HubUsage> {
-  const now = new Date(deps.now() * 1000);
-  const previousMonth = Date.UTC(now.getUTCFullYear(), now.getUTCMonth() - 1, 1) / 1000;
-  return {
-    budgetMB: hub.dataBudgetMB,
-    days: await deps.store.listDataUsage(hub.hubId, utcDay(previousMonth - 24 * 3600)),
-  };
+  return json(200, await historyOf(deps.store, hub.hubId, deps.now()));
 }
 
 async function adminUsage(req: ApiRequest, params: Record<string, string>, deps: Deps) {
@@ -693,13 +769,13 @@ async function adminUsage(req: ApiRequest, params: Record<string, string>, deps:
   const hubId = params.hubId ?? '';
   const hub = ID_PATTERN.test(hubId) ? await deps.store.getHub(hubId) : undefined;
   if (!hub) throw new HttpError(404, 'Hub not found');
-  return json(200, await usageOf(hub, deps));
+  return json(200, await usageOf(deps.store, hub, deps.now()));
 }
 
 /** For every user linked to the hub, read only; the plan is the admin's (#431). */
 async function hubUsage(req: ApiRequest, params: Record<string, string>, deps: Deps) {
   const hub = await userHub(req, params.hubId ?? '', deps);
-  return json(200, await usageOf(hub, deps));
+  return json(200, await usageOf(deps.store, hub, deps.now()));
 }
 
 /**

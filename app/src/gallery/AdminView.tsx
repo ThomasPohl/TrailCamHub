@@ -23,6 +23,7 @@ import {
   type QuietHours,
 } from './forecast';
 import type { CognitoConfig } from './adminAuth';
+import { ClaudeAccess } from './ClaudeAccess';
 import { ScheduleEditor } from './SettingsPage';
 import { nearestSample, sparkPoints } from './sparkline';
 import { monthlyUsage } from './usage';
@@ -30,6 +31,7 @@ import { isNewer } from './release';
 import {
   chargingText,
   clockTime,
+  errorText,
   faultText,
   forecastText,
   levelText,
@@ -98,12 +100,14 @@ const STRETCH: Record<ScheduleStretch, string> = {
   cameraBatteryLow: 'Kamera-Akku schwach',
 };
 
-const errorText = (error: unknown) => (error instanceof Error ? error.message : String(error));
-
 const AUDIT_TEXT: Record<AuditEntry['action'], string> = {
   elevate: 'Admin angemeldet',
   elevateFailed: 'Falscher Code',
   elevateLocked: 'Falscher Code, Konto vorübergehend gesperrt',
+  serviceEnabled: 'Zugang eingeschaltet',
+  serviceEnded: 'Zugang beendet',
+  serviceConnected: 'Verbindung hergestellt',
+  serviceRead: 'Claude hat Daten gelesen',
   createUser: 'Nutzer angelegt',
   setUserHubs: 'Hubs geändert',
   rotateUser: 'Neuer Link erstellt',
@@ -409,7 +413,7 @@ function UserList({
           <strong>
             {user.name}
             {user.role === 'admin' && ' (Admin)'}
-            {user.locked && ' (gesperrt)'}
+            {user.locked && (user.role === 'service' ? ' (ausgeschaltet)' : ' (gesperrt)')}
           </strong>
           {user.userId === ownId && <span className="g-pill g-pill--ok">Das sind Sie</span>}
           {user.role === 'admin' ? (
@@ -436,12 +440,14 @@ function UserList({
                   </label>
                 ))}
               </span>
-              <UserActions
-                userId={user.userId}
-                name={user.name}
-                busy={busy}
-                onConfirm={onConfirm}
-              />
+              {user.role === 'user' && (
+                <UserActions
+                  userId={user.userId}
+                  name={user.name}
+                  busy={busy}
+                  onConfirm={onConfirm}
+                />
+              )}
             </>
           )}
         </li>
@@ -720,6 +726,7 @@ export function AdminView({ api, now }: { api: GalleryApi; now: () => number }) 
                 </button>
               )}
             </section>
+            <ClaudeAccess api={api} hubs={hubs} now={t} busy={busy} act={act} />
             <section className="g-audit" aria-label="Protokoll">
               <h2>Protokoll</h2>
               {audit === undefined ? (

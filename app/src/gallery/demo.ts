@@ -24,6 +24,7 @@ import type {
   Recording,
   ShareLink,
   ShareOptions,
+  ServiceAccess,
 } from './types';
 import { cameraFile, videoFileName } from './text';
 
@@ -377,6 +378,34 @@ export class DemoGalleryApi implements GalleryApi {
   }
 
   async signOut(): Promise<void> {}
+
+  private service?: { hubIds: string[]; connections: Array<{ since: number; lastUsed: number }> };
+
+  async serviceAccess(): Promise<ServiceAccess> {
+    this.requireSession();
+    return {
+      available: true,
+      enabled: this.service !== undefined,
+      url: 'https://beispiel.lambda-url.eu-central-1.on.aws/mcp',
+      clientId: '1example23456789',
+      connections: this.service?.connections ?? [],
+    };
+  }
+
+  async enableService(hubIds: string[]): Promise<void> {
+    this.requireSession();
+    this.service = { hubIds, connections: [] };
+    this.users = [
+      ...this.users.filter((u) => u.role !== 'service'),
+      { userId: 9_000_000_000_000_000, name: 'Claude', role: 'service', locked: false, hubIds },
+    ];
+  }
+
+  async endService(): Promise<void> {
+    this.requireSession();
+    this.service = undefined;
+    this.changeUser(9_000_000_000_000_000, { locked: true });
+  }
 
   async adminUsers(): Promise<AdminUser[]> {
     this.requireSession();
