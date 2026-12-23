@@ -60,7 +60,9 @@ describe('BatteryChart temperature', () => {
         now={now}
       />,
     );
-    expect(screen.getByText('Akku-Temperatur: -1,5 °C bis 6,5 °C (gestrichelt: 0 °C)')).toBeInTheDocument();
+    expect(
+      screen.getByText('Akku-Temperatur: -1,5 °C bis 6,5 °C (gestrichelt: 0 °C)'),
+    ).toBeInTheDocument();
     expect(lines(container)).toHaveLength(2);
     expect(container.querySelectorAll('.g-chart__freezing')).toHaveLength(1);
 
