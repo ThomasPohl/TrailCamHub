@@ -1581,6 +1581,7 @@ async function checkin(req: ApiRequest, _p: Record<string, string>, deps: Deps) 
       at: now,
       batPercent: optionalNumber(body.hubBatPercent),
       ...charge,
+      temperature: batTemperatureOf(body),
     },
   );
 

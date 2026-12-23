@@ -586,12 +586,15 @@ export class DemoGalleryApi implements GalleryApi {
       // Daily values, and hourly ones for the last 12 h, so the forecast has a
       // discharge to go by (a day between two values counts as a gap, #472).
       hub: [
-        ...days
-          .slice(0, 29)
-          .map((at, i) => ({ at, batPercent: 70 + Math.round(15 * Math.sin(i / 3)) })),
+        ...days.slice(0, 29).map((at, i) => ({
+          at,
+          batPercent: 70 + Math.round(15 * Math.sin(i / 3)),
+          temperature: Math.round((4 + 6 * Math.cos(i / 4)) * 10) / 10,
+        })),
         ...Array.from({ length: 12 }, (_, j) => ({
           at: this.lastCheckin - (11 - j) * 3600,
           batPercent: 80 - j * 2,
+          temperature: 7 - j * 0.5,
         })),
       ],
       cameras: this.cameras.map((c, k) => ({

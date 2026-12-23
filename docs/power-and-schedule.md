@@ -315,7 +315,9 @@ check-in (`hubBatTemperature`, °C with one decimal; left out without a valid
 reading) and for `status` (`TCH INFO battery temperature 4.5 °C (DS18B20)`).
 A reading takes about 0.8 s; one that is less than 10 s old is used again. A
 missing sensor is logged once and changes nothing else. The gallery's hub line
-and the admin view show the last reported value.
+and the admin view show the last reported value. The backend also keeps it in
+the battery history (at most one value per hour), and the hub's battery chart
+draws it below the level, with a line at 0 °C.
 
 ### Saving power on a low hub battery
 

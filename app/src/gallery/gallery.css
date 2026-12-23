@@ -1723,6 +1723,22 @@ body {
   stroke-linejoin: round;
 }
 
+/* The hub's cell temperature, in its own strip below the level. */
+.g-chart__temperature {
+  fill: none;
+  stroke: var(--g-hint);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* 0 °C: charging below it harms the cell. */
+.g-chart__freezing {
+  stroke: var(--g-warn);
+  stroke-width: 1;
+  stroke-dasharray: 4 4;
+}
+
 /* 25 %: below it the admin view reports a low battery (#265). */
 .g-chart__low {
   stroke: var(--g-warn);
