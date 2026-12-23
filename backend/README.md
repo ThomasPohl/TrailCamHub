@@ -41,6 +41,7 @@ Everything is defined in [`template.yaml`](template.yaml) (AWS SAM).
 | GET    | `/v1/admin/hubs`                               | app user, admin        | Every hub: state, cameras, users, faults                             |
 | GET    | `/v1/admin/hubs/{hubId}/history`               | app user, admin        | Battery/SD samples of 30 days (#76)                                  |
 | POST   | `/v1/admin/elevate`                            | app user, admin        | TOTP code → admin session, 15 min (#259)                             |
+| GET    | `/v1/auth/config`                              | none                   | How an admin signs in; `{}` without Cognito (#552)                   |
 | GET    | `/v1/admin/users`                              | admin session          | Every gallery user with his hubs (#552)                              |
 | POST   | `/v1/admin/users/{id}/hubs`                    | admin session          | Replaces the hubs of an ordinary user (#552)                         |
 | POST   | `/v1/admin/users`                              | admin session          | Creates an ordinary user, token returned once                        |
@@ -106,6 +107,38 @@ admin can create (`POST /v1/admin/users {"name": "Opa", "hubIds":
 or revoke (`…/revoke`) ordinary users, and read the audit log (`GET
 /v1/admin/audit`, last 50 entries of 90 days). Admin accounts are never created or changed
 through the API, only with `add-user`.
+
+**Admin sign-in with Cognito** (#552, optional): with the stack parameter
+`AdminSignIn=true` the stack gets a Cognito user pool that holds **only the
+admins**. Ordinary users keep their set-up link and never sign in. An admin
+signs in on Cognito's page (mail address, password, authenticator app) and
+stays signed in on that device for up to 30 days; there is no 15-minute session.
+The gallery sends `Authorization: Cognito <access token>` (1 hour, renewed by
+the gallery). The Cognito user name is the gallery user id, and the record in
+the table decides on every request whether he is an admin: `--revoke` locks him
+out at once. `GET /v1/auth/config` tells the gallery whether Cognito is there.
+The TOTP code above keeps working by API until it is removed. Logins are not in
+the audit log; changes made by the admin still are.
+
+Switch it on:
+
+1. Run the `deploy` command of the bootstrap stack again (see
+   [Deployment](#deployment)): the execution role needs the Cognito permissions.
+2. Set the repository variable `TRAILCAMHUB_ADMIN_SIGN_IN` to `true` and run the
+   **Backend** workflow on `main`.
+3. Create the login of the admin. His number stands in the admin view behind his
+   name:
+
+   ```bash
+   npm run add-user -- --user <adminId> --sign-in thomas@example.org
+   ```
+
+   Cognito mails a temporary password (valid for 7 days). The first login asks
+   for a new one and shows the QR code for the authenticator app.
+
+Lost authenticator: delete the login (`aws cognito-idp admin-delete-user
+--user-pool-id <AdminUserPoolId output> --username <adminId>`) and repeat step 3.
+Deleting the stack or switching back to `false` keeps the user pool.
 
 **Admin view and faults** (#264, #265): `GET /v1/admin/hubs` (admin only)
 lists every hub with its reported state and schedule, the schedule set in the
@@ -404,13 +437,14 @@ the GitHub variable `AWS_REGION` if it is not `eu-central-1`.
 
 3. In GitHub (Settings → Secrets and variables → Actions) set:
 
-   | Kind     | Name                         | Value                                   |
-   | -------- | ---------------------------- | --------------------------------------- |
-   | Secret   | `AWS_ACCESS_KEY_ID`          | `AccessKeyId` from step 2               |
-   | Secret   | `AWS_SECRET_ACCESS_KEY`      | `SecretAccessKey` from step 2           |
-   | Variable | `AWS_SAM_ARTIFACT_BUCKET`    | `ArtifactBucketName` output             |
-   | Variable | `AWS_CFN_EXECUTION_ROLE_ARN` | `CloudFormationExecutionRoleArn` output |
-   | Variable | `AWS_REGION` (optional)      | Home Region if not `eu-central-1`       |
+   | Kind     | Name                                   | Value                                      |
+   | -------- | -------------------------------------- | ------------------------------------------ |
+   | Secret   | `AWS_ACCESS_KEY_ID`                    | `AccessKeyId` from step 2                  |
+   | Secret   | `AWS_SECRET_ACCESS_KEY`                | `SecretAccessKey` from step 2              |
+   | Variable | `AWS_SAM_ARTIFACT_BUCKET`              | `ArtifactBucketName` output                |
+   | Variable | `AWS_CFN_EXECUTION_ROLE_ARN`           | `CloudFormationExecutionRoleArn` output    |
+   | Variable | `AWS_REGION` (optional)                | Home Region if not `eu-central-1`          |
+   | Variable | `TRAILCAMHUB_ADMIN_SIGN_IN` (optional) | `true`: admins sign in with Cognito (#552) |
 
    Then run the **Backend** workflow on `main` (Actions → Backend → Run workflow)
    or push a change under `backend/`. The job summary shows the API URL; set it as

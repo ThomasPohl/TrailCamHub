@@ -9,6 +9,7 @@ import { parseAppToken } from './auth/app';
 import { parseDeviceKey, verifySecret } from './auth/device';
 import { verifyTotp } from './auth/totp';
 import { createAppUser, revokeAppUser } from './admin';
+import type { AdminSignIn } from './auth/cognito';
 import {
   deleteInBackend,
   deleteTargetsOf,
@@ -100,6 +101,8 @@ export interface Deps {
   storage: MediaStorage;
   now: () => number;
   newId?: () => string;
+  /** Admin sign-in through Cognito (#552); absent when no user pool is deployed. */
+  adminSignIn?: AdminSignIn;
   config?: {
     /** Thumbnail upload URLs handed out per check-in, over all cameras. */
     maxThumbUploadsPerCheckin?: number;
@@ -129,6 +132,12 @@ type Handler = (
 
 const routes: Array<{ method: string; pattern: string; handler: Handler }> = [
   { method: 'GET', pattern: '/v1/health', handler: async () => json(200, { ok: true }) },
+  // Public: how an admin signs in (#552); `{}` without Cognito.
+  {
+    method: 'GET',
+    pattern: '/v1/auth/config',
+    handler: async (_r, _p, d) => json(200, d.adminSignIn ? { cognito: d.adminSignIn.config } : {}),
+  },
   { method: 'GET', pattern: '/v1/me', handler: me },
   { method: 'GET', pattern: '/v1/cameras', handler: listCameras },
   { method: 'GET', pattern: '/v1/cameras/:camId/media', handler: listMedia },
@@ -242,6 +251,7 @@ async function bearerUser(req: ApiRequest, deps: Deps): Promise<AppUser> {
  * <userId>.<secret>`, #259), or an admin with a session from `POST
  * /v1/admin/elevate` (`Admin <session>`). The session replaces the token for
  * the time it lasts and ends as soon as the token or the TOTP secret changes.
+ * With Cognito (#552) an admin sends `Cognito <access token>` instead.
  */
 async function authUser(req: ApiRequest, deps: Deps): Promise<SignedIn> {
   const header = req.headers.authorization ?? '';
@@ -253,8 +263,27 @@ async function authUser(req: ApiRequest, deps: Deps): Promise<SignedIn> {
     }
     return { userId: user.userId, name: user.name, role: 'admin', admin: true };
   }
+  if (header.startsWith('Cognito ')) {
+    const user = await cognitoAdmin(header.slice('Cognito '.length).trim(), deps);
+    return { userId: user.userId, name: user.name, role: 'admin', admin: true };
+  }
   const user = await bearerUser(req, deps);
   return { userId: user.userId, name: user.name, role: user.role, admin: false };
+}
+
+/**
+ * The admin behind a Cognito access token (#552). The user name is the gallery
+ * user id; the record decides whether he is (still) an admin. An empty token
+ * hash means locked out, for this sign-in as well.
+ */
+async function cognitoAdmin(accessToken: string, deps: Deps): Promise<AppUser> {
+  const username = accessToken ? await deps.adminSignIn?.verify(accessToken) : undefined;
+  const id = username && /^\d{16}$/.test(username) ? Number(username) : undefined;
+  const user = id === undefined ? undefined : await deps.store.getAppUser(id);
+  if (!user || user.role !== 'admin' || !user.tokenHash) {
+    throw new HttpError(401, 'Invalid admin sign-in');
+  }
+  return user;
 }
 
 /** Only with an active admin session; an admin without one is told to elevate. */

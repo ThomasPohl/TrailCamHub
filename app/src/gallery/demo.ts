@@ -362,6 +362,18 @@ export class DemoGalleryApi implements GalleryApi {
     this.needsCode = false;
   }
 
+  async adminLogin(): Promise<undefined> {
+    return undefined;
+  }
+
+  async startAdminLogin(): Promise<void> {}
+
+  canSignOut(): boolean {
+    return false;
+  }
+
+  async signOut(): Promise<void> {}
+
   async adminUsers(): Promise<AdminUser[]> {
     this.requireSession();
     return this.users.map((u) => ({ ...u }));

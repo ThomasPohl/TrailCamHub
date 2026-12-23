@@ -932,7 +932,7 @@ export function GalleryApp({
               {status.cameras.length === 0 && notReached.length === 0 ? (
                 <p className="g-hint">
                   {isAdmin && !api.elevated()
-                    ? 'Dieses Konto hat keinen verknüpften Hub. Unter „Verwaltung“ den Code eingeben, dann sind alle Hubs sichtbar.'
+                    ? 'Dieses Konto hat keinen verknüpften Hub. Unter „Verwaltung“ anmelden, dann sind alle Hubs sichtbar.'
                     : 'Der Hub hat noch keine Kamera gelesen.'}
                 </p>
               ) : (
