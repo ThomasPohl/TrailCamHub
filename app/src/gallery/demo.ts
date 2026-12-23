@@ -11,6 +11,7 @@ import type {
 } from '../api/types';
 import type {
   AdminHub,
+  AdminUser,
   AuditEntry,
   Fault,
   GalleryApi,
@@ -334,8 +335,23 @@ export class DemoGalleryApi implements GalleryApi {
     return 'v0.1.14';
   }
 
-  /** Users created in the demo; gone after a reload. */
-  private readonly createdUsers: AdminHub['users'] = [];
+  /** Changes last until the reload. */
+  private users: AdminUser[] = [
+    {
+      userId: 1_000_000_000_000_001,
+      name: 'Anwender',
+      role: 'user',
+      locked: false,
+      hubIds: ['garten-hub'],
+    },
+    {
+      userId: 1_000_000_000_000_002,
+      name: 'Admin',
+      role: 'admin',
+      locked: false,
+      hubIds: ['garten-hub'],
+    },
+  ];
 
   elevated(): boolean {
     return this.admin && !this.needsCode;
@@ -346,24 +362,40 @@ export class DemoGalleryApi implements GalleryApi {
     this.needsCode = false;
   }
 
+  async adminUsers(): Promise<AdminUser[]> {
+    this.requireSession();
+    return this.users.map((u) => ({ ...u }));
+  }
+
+  async setUserHubs(userId: number, hubIds: string[]): Promise<void> {
+    this.requireSession();
+    this.changeUser(userId, { hubIds });
+  }
+
+  private changeUser(userId: number, change: Partial<AdminUser>): void {
+    this.users = this.users.map((u) => (u.userId === userId ? { ...u, ...change } : u));
+  }
+
   async createUser(
     name: string,
     hubIds: string[],
   ): Promise<{ userId: number; name: string; token: string }> {
     this.requireSession();
     if (hubIds.length === 0) throw new ApiError(400, 'hubIds must name at least one hub');
-    const userId = 1_000_000_000_000_003 + this.createdUsers.length;
-    this.createdUsers.push({ userId, name, role: 'user' });
+    const userId = 1_000_000_000_000_001 + this.users.length;
+    this.users.push({ userId, name, role: 'user', locked: false, hubIds });
     return { userId, name, token: `${userId}.${'demo'.repeat(11)}` };
   }
 
   async rotateUser(userId: number): Promise<{ name: string; token: string }> {
     this.requireSession();
+    this.changeUser(userId, { locked: false });
     return { name: `User ${userId}`, token: `${userId}.${'demo'.repeat(11)}` };
   }
 
-  async revokeUser(): Promise<void> {
+  async revokeUser(userId: number): Promise<void> {
     this.requireSession();
+    this.changeUser(userId, { locked: true });
   }
 
   async adminAudit(): Promise<AuditEntry[]> {
@@ -446,11 +478,9 @@ export class DemoGalleryApi implements GalleryApi {
         schedule: this.hubSchedule(),
         scheduleConfig: { ...this.scheduleConfig },
         cameras,
-        users: [
-          { userId: 1_000_000_000_000_001, name: 'Anwender', role: 'user' },
-          { userId: 1_000_000_000_000_002, name: 'Admin', role: 'admin' },
-          ...this.createdUsers,
-        ],
+        users: this.users
+          .filter((u) => u.hubIds.includes('garten-hub'))
+          .map(({ userId, name, role }) => ({ userId, name, role })),
         firmwareChanges: [
           {
             at: this.lastCheckin - 86_400,

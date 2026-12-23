@@ -39,7 +39,15 @@ import {
   uplinkText,
   usageLines,
 } from './text';
-import type { AdminHub, AuditEntry, GalleryApi, HubHistory, HubUsage, Sample } from './types';
+import type {
+  AdminHub,
+  AdminUser,
+  AuditEntry,
+  GalleryApi,
+  HubHistory,
+  HubUsage,
+  Sample,
+} from './types';
 
 /**
  * The admin view (#264): every hub with its state, cameras and users, the
@@ -96,6 +104,7 @@ const AUDIT_TEXT: Record<AuditEntry['action'], string> = {
   elevateFailed: 'Falscher Code',
   elevateLocked: 'Falscher Code, Konto vorübergehend gesperrt',
   createUser: 'Nutzer angelegt',
+  setUserHubs: 'Hubs geändert',
   rotateUser: 'Neuer Link erstellt',
   revokeUser: 'Gesperrt',
   shareCreated: 'Link zum Teilen erstellt',
@@ -294,6 +303,101 @@ const setupLink = (token: string) =>
 
 type Confirm = { userId: number; name: string; action: 'rotate' | 'revoke' };
 
+/** "New link" and "Lock" for one ordinary user. */
+function UserActions({
+  userId,
+  name,
+  busy,
+  onConfirm,
+}: {
+  userId: number;
+  name: string;
+  busy: boolean;
+  onConfirm(confirm: Confirm): void;
+}) {
+  return (
+    <span className="g-user-actions">
+      <button
+        type="button"
+        className="g-btn g-btn--small g-btn--quiet"
+        disabled={busy}
+        onClick={() => onConfirm({ userId, name, action: 'rotate' })}
+      >
+        Neuer Link
+      </button>
+      <button
+        type="button"
+        className="g-btn g-btn--small g-btn--quiet g-btn--danger-text"
+        disabled={busy}
+        onClick={() => onConfirm({ userId, name, action: 'revoke' })}
+      >
+        Sperren
+      </button>
+    </span>
+  );
+}
+
+/** Every user with a checkbox per hub (#552); a click takes effect at once. */
+function UserList({
+  users,
+  hubs,
+  busy,
+  onHubs,
+  onConfirm,
+}: {
+  users: AdminUser[];
+  hubs: AdminHub[];
+  busy: boolean;
+  onHubs(user: AdminUser, hubIds: string[]): void;
+  onConfirm(confirm: Confirm): void;
+}) {
+  return (
+    <ul className="g-users g-users--hubs" aria-label="Alle Nutzer">
+      {users.map((user) => (
+        <li key={user.userId}>
+          <strong>
+            {user.name}
+            {user.role === 'admin' && ' (Admin)'}
+            {user.locked && ' (gesperrt)'}
+          </strong>
+          {user.role === 'admin' ? (
+            <span className="g-hint">sieht in der Verwaltung alle Hubs</span>
+          ) : (
+            <>
+              <span className="g-user-hubs" role="group" aria-label={`Hubs für ${user.name}`}>
+                {hubs.map((hub) => (
+                  <label key={hub.hubId}>
+                    <input
+                      type="checkbox"
+                      disabled={busy}
+                      checked={user.hubIds.includes(hub.hubId)}
+                      onChange={(event) =>
+                        onHubs(
+                          user,
+                          event.target.checked
+                            ? [...user.hubIds, hub.hubId]
+                            : user.hubIds.filter((id) => id !== hub.hubId),
+                        )
+                      }
+                    />{' '}
+                    {hub.name}
+                  </label>
+                ))}
+              </span>
+              <UserActions
+                userId={user.userId}
+                name={user.name}
+                busy={busy}
+                onConfirm={onConfirm}
+              />
+            </>
+          )}
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 export function AdminView({ api, now }: { api: GalleryApi; now: () => number }) {
   const [elevated, setElevated] = useState(() => api.elevated());
   const [confirm, setConfirm] = useState<Confirm>();
@@ -302,6 +406,7 @@ export function AdminView({ api, now }: { api: GalleryApi; now: () => number }) 
   const [addingUser, setAddingUser] = useState(false);
   const [audit, setAudit] = useState<AuditEntry[]>();
   const [hubs, setHubs] = useState<AdminHub[]>();
+  const [users, setUsers] = useState<AdminUser[]>();
   const [error, setError] = useState<string>();
   const [notice, setNotice] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -326,7 +431,13 @@ export function AdminView({ api, now }: { api: GalleryApi; now: () => number }) 
       return;
     }
     try {
-      setHubs(await api.adminHubs());
+      const [nextHubs, nextUsers] = await Promise.all([
+        api.adminHubs(),
+        // Without the list (older backend) the rest of the view still works.
+        api.adminUsers().catch(() => undefined),
+      ]);
+      setHubs(nextHubs);
+      setUsers(nextUsers);
       setError(undefined);
     } catch (e) {
       if (needsCode(e)) setElevated(false);
@@ -392,7 +503,9 @@ export function AdminView({ api, now }: { api: GalleryApi; now: () => number }) 
 
   const t = now();
   const userName = (id?: number) =>
-    hubs?.flatMap((h) => h.users).find((u) => u.userId === id)?.name ?? `User ${id}`;
+    users?.find((u) => u.userId === id)?.name ??
+    hubs?.flatMap((h) => h.users).find((u) => u.userId === id)?.name ??
+    `User ${id}`;
   const open = hubs?.find((h) => h.hubId === openHub);
 
   return (
@@ -519,6 +632,20 @@ export function AdminView({ api, now }: { api: GalleryApi; now: () => number }) 
             </div>
             <section className="g-audit" aria-label="Nutzer">
               <h2>Nutzer</h2>
+              {users && (
+                <UserList
+                  users={users}
+                  hubs={hubs}
+                  busy={busy}
+                  onHubs={(user, hubIds) =>
+                    void act(
+                      () => api.setUserHubs(user.userId, hubIds),
+                      `Hubs für „${user.name}“ geändert.`,
+                    )
+                  }
+                  onConfirm={setConfirm}
+                />
+              )}
               {addingUser ? (
                 <NewUserForm
                   hubs={hubs}
@@ -1003,28 +1130,12 @@ function HubPage({
                         ? `${u.name}${u.role === 'admin' ? ' (Admin)' : ''}`
                         : `User ${u.userId}`}
                       {u.role === 'user' && u.name && (
-                        <span className="g-user-actions">
-                          <button
-                            type="button"
-                            className="g-btn g-btn--small g-btn--quiet"
-                            disabled={busy}
-                            onClick={() =>
-                              setConfirm({ userId: u.userId, name: u.name ?? '', action: 'rotate' })
-                            }
-                          >
-                            Neuer Link
-                          </button>
-                          <button
-                            type="button"
-                            className="g-btn g-btn--small g-btn--quiet g-btn--danger-text"
-                            disabled={busy}
-                            onClick={() =>
-                              setConfirm({ userId: u.userId, name: u.name ?? '', action: 'revoke' })
-                            }
-                          >
-                            Sperren
-                          </button>
-                        </span>
+                        <UserActions
+                          userId={u.userId}
+                          name={u.name}
+                          busy={busy}
+                          onConfirm={setConfirm}
+                        />
                       )}
                     </li>
                   ))}

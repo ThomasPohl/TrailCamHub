@@ -1894,6 +1894,21 @@ body {
   padding: 2px 0;
 }
 
+.g-users--hubs {
+  margin-bottom: 12px;
+}
+
+.g-users--hubs li {
+  padding: 8px 0;
+  border-bottom: 1px solid var(--g-border);
+}
+
+.g-user-hubs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+}
+
 .g-user-actions {
   display: inline-flex;
   gap: 8px;

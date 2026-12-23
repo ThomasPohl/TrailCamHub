@@ -117,6 +117,16 @@ export interface Me {
   admin: boolean;
 }
 
+/** A gallery user as the admin sees him (#552). */
+export interface AdminUser {
+  userId: number;
+  name: string;
+  role: 'user' | 'admin';
+  /** Locked out: his link does not work until he gets a new one. */
+  locked: boolean;
+  hubIds: string[];
+}
+
 /** One line of the admin audit log (#259); `at` in Unix seconds. */
 export interface AuditEntry {
   at: number;
@@ -126,6 +136,7 @@ export interface AuditEntry {
     | 'elevateFailed'
     | 'elevateLocked'
     | 'createUser'
+    | 'setUserHubs'
     | 'rotateUser'
     | 'revokeUser'
     | 'shareCreated'
@@ -351,6 +362,10 @@ export interface GalleryApi {
    * locked, 403 no second factor).
    */
   elevate(code: string): Promise<void>;
+  /** Admin only: every user, also those without a hub (#552). */
+  adminUsers(): Promise<AdminUser[]>;
+  /** Admin only: replaces the hubs an ordinary user sees (#552). */
+  setUserHubs(userId: number, hubIds: string[]): Promise<void>;
   /** Admin only: a new ordinary user who sees these hubs; the token is shown once. */
   createUser(
     name: string,

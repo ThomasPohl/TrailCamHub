@@ -145,6 +145,10 @@ export class MemoryStore implements Store {
     this.links.set(userId, set);
   }
 
+  async unlinkUser(userId: number, hubId: string): Promise<void> {
+    this.links.get(userId)?.delete(hubId);
+  }
+
   async listHubIds(): Promise<string[]> {
     return [...this.hubs.keys()].sort();
   }
@@ -171,6 +175,12 @@ export class MemoryStore implements Store {
   async getAppUser(userId: number): Promise<AppUser | undefined> {
     const user = this.appUsers.get(userId);
     return user && { ...user };
+  }
+
+  async listAppUsers(): Promise<AppUser[]> {
+    return [...this.appUsers.values()]
+      .map((user) => ({ ...user }))
+      .sort((a, b) => a.name.localeCompare(b.name));
   }
 
   async putShare(share: ShareRecord): Promise<void> {

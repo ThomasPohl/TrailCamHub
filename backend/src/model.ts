@@ -341,6 +341,7 @@ export interface AuditEntry {
     | 'elevateFailed'
     | 'elevateLocked'
     | 'createUser'
+    | 'setUserHubs'
     | 'rotateUser'
     | 'revokeUser'
     | 'shareCreated'
