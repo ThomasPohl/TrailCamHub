@@ -1,3 +1,4 @@
+import type { CognitoConfig } from './adminAuth';
 import type {
   Camera,
   CameraCapability,
@@ -362,6 +363,14 @@ export interface GalleryApi {
    * locked, 403 no second factor).
    */
   elevate(code: string): Promise<void>;
+  /** How the admin signs in with Cognito (#552); undefined: with a TOTP code. */
+  adminLogin(): Promise<CognitoConfig | undefined>;
+  /** Leaves the page for the login. */
+  startAdminLogin(config: CognitoConfig): Promise<void>;
+  /** Whether there is a Cognito sign-in to end. */
+  canSignOut(): boolean;
+  /** Ends the Cognito sign-in and leaves the page. */
+  signOut(): Promise<void>;
   /** Admin only: every user, also those without a hub (#552). */
   adminUsers(): Promise<AdminUser[]>;
   /** Admin only: replaces the hubs an ordinary user sees (#552). */

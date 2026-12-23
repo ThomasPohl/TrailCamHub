@@ -1,6 +1,7 @@
 import type { APIGatewayProxyEventV2, APIGatewayProxyStructuredResultV2 } from 'aws-lambda';
 import { handleAdmin, isAdminEvent, type AdminEvent, type AdminResult } from './admin';
 import { handleRequest, type Deps } from './api';
+import { cognitoAdminSignIn, type AdminSignIn } from './auth/cognito';
 import { runFaultMail, SesMailer, type FaultMailResult } from './fault-mail';
 import { runUserMail } from './user-mail';
 import type { ApiRequest } from './http';
@@ -13,6 +14,13 @@ function requireEnv(name: string): string {
   return value;
 }
 
+/** Admin sign-in through Cognito (#552), if the stack has a user pool. */
+function adminSignIn(): AdminSignIn | undefined {
+  const { COGNITO_USER_POOL_ID: pool, COGNITO_CLIENT_ID: client } = process.env;
+  const domain = process.env.COGNITO_DOMAIN;
+  return pool && client && domain ? cognitoAdminSignIn(pool, client, domain) : undefined;
+}
+
 let deps: Deps | undefined;
 
 const now = () => Math.floor(Date.now() / 1000);
@@ -22,6 +30,7 @@ function getDeps(): Deps {
     store: new DynamoStore(requireEnv('TABLE_NAME')),
     storage: new S3MediaStorage(requireEnv('MEDIA_BUCKET')),
     now,
+    adminSignIn: adminSignIn(),
   };
   return deps;
 }

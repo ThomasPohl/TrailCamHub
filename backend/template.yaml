@@ -40,7 +40,21 @@ Parameters:
       optional GitHub secret FAULT_MAIL_TO. In the SES sandbox the address
       has to be verified too.
 
+  AdminSignIn:
+    Type: String
+    Default: 'false'
+    AllowedValues: ['true', 'false']
+    Description: >-
+      Admins sign in through Amazon Cognito (#552). CI passes the repository
+      variable TRAILCAMHUB_ADMIN_SIGN_IN. Redeploy the bootstrap stack before
+      the first deployment with 'true'.
+  GalleryUrl:
+    Type: String
+    Default: https://thomaspohl.github.io/TrailCamHub/app/gallery.html
+    Description: Address of the gallery; Cognito returns there after the login.
+
 Conditions:
+  AdminSignInEnabled: !Equals [!Ref AdminSignIn, 'true']
   FaultMailEnabled: !Not [!Equals [!Ref FaultMailFrom, '']]
   FaultMailToSet: !Not [!Equals [!Ref FaultMailTo, '']]
 
@@ -156,6 +170,12 @@ Resources:
         Variables:
           TABLE_NAME: !Ref Table
           MEDIA_BUCKET: !Ref MediaBucket
+          COGNITO_USER_POOL_ID: !If [AdminSignInEnabled, !Ref AdminUserPool, '']
+          COGNITO_CLIENT_ID: !If [AdminSignInEnabled, !Ref GalleryClient, '']
+          COGNITO_DOMAIN: !If
+            - AdminSignInEnabled
+            - !Sub '${AdminUserPoolDomain}.auth.${AWS::Region}.amazoncognito.com'
+            - ''
           NODE_OPTIONS: --enable-source-maps
       LoggingConfig:
         LogGroup: !Ref ApiLogGroup
@@ -178,6 +198,87 @@ Resources:
           AllowMethods: [GET, POST]
           AllowHeaders: [authorization, content-type]
           MaxAge: 3600
+
+  # Admin sign-in (#552). Only admins are in this pool; ordinary gallery users
+  # keep their set-up link and never sign in.
+  AdminUserPool:
+    Type: AWS::Cognito::UserPool
+    Condition: AdminSignInEnabled
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      UserPoolName: !Sub '${AWS::StackName}-admins'
+      UserPoolTier: ESSENTIALS
+      # Nobody can register; `npm run add-user` creates the accounts.
+      AdminCreateUserConfig:
+        AllowAdminCreateUserOnly: true
+      # The user name is the gallery user id; people sign in with their mail address.
+      AliasAttributes: [email]
+      AutoVerifiedAttributes: [email]
+      UsernameConfiguration:
+        CaseSensitive: false
+      MfaConfiguration: 'ON'
+      EnabledMfas: [SOFTWARE_TOKEN_MFA]
+      AccountRecoverySetting:
+        RecoveryMechanisms:
+          - { Name: verified_email, Priority: 1 }
+      Policies:
+        PasswordPolicy:
+          MinimumLength: 12
+          RequireLowercase: false
+          RequireNumbers: false
+          RequireSymbols: false
+          RequireUppercase: false
+          TemporaryPasswordValidityDays: 7
+
+  AdminUserPoolDomain:
+    Type: AWS::Cognito::UserPoolDomain
+    Condition: AdminSignInEnabled
+    Properties:
+      UserPoolId: !Ref AdminUserPool
+      ManagedLoginVersion: 2
+      # Prefixes are unique per Region over all accounts: add a part of the stack id.
+      Domain: !Sub
+        - '${AWS::StackName}-${Suffix}'
+        - Suffix: !Select [0, !Split ['-', !Select [2, !Split ['/', !Ref AWS::StackId]]]]
+
+  # Public client (no secret) with PKCE for the gallery.
+  GalleryClient:
+    Type: AWS::Cognito::UserPoolClient
+    Condition: AdminSignInEnabled
+    Properties:
+      ClientName: gallery
+      UserPoolId: !Ref AdminUserPool
+      GenerateSecret: false
+      SupportedIdentityProviders: [COGNITO]
+      AllowedOAuthFlowsUserPoolClient: true
+      AllowedOAuthFlows: [code]
+      AllowedOAuthScopes: [openid]
+      CallbackURLs: [!Ref GalleryUrl]
+      LogoutURLs: [!Ref GalleryUrl]
+      ExplicitAuthFlows: [ALLOW_USER_SRP_AUTH]
+      PreventUserExistenceErrors: ENABLED
+      EnableTokenRevocation: true
+      # A used refresh token stays valid for a minute, for two tabs at once.
+      RefreshTokenRotation:
+        Feature: ENABLED
+        RetryGracePeriodSeconds: 60
+      AccessTokenValidity: 60
+      IdTokenValidity: 60
+      RefreshTokenValidity: 30
+      TokenValidityUnits:
+        AccessToken: minutes
+        IdToken: minutes
+        RefreshToken: days
+
+  # Managed login shows no page for a client without a branding.
+  GalleryClientBranding:
+    Type: AWS::Cognito::ManagedLoginBranding
+    Condition: AdminSignInEnabled
+    Properties:
+      UserPoolId: !Ref AdminUserPool
+      ClientId: !Ref GalleryClient
+      UseCognitoProvidedValues: true
 
   # Mails the operator about new faults (#265), every 30 minutes. A silent hub
   # cannot report itself, so this runs on a schedule and not at a check-in.
@@ -231,3 +332,7 @@ Outputs:
     Value: !Ref Table
   MediaBucketName:
     Value: !Ref MediaBucket
+  AdminUserPoolId:
+    Condition: AdminSignInEnabled
+    Description: Cognito user pool of the admins (used by npm run add-user)
+    Value: !Ref AdminUserPool

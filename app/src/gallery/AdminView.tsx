@@ -22,6 +22,7 @@ import {
   reportsLevels,
   type QuietHours,
 } from './forecast';
+import type { CognitoConfig } from './adminAuth';
 import { ScheduleEditor } from './SettingsPage';
 import { nearestSample, sparkPoints } from './sparkline';
 import { monthlyUsage } from './usage';
@@ -223,6 +224,53 @@ function CodeForm({ api, onDone }: { api: GalleryApi; onDone: () => void }) {
   );
 }
 
+/** The way in: Cognito if the backend has it (#552), else the TOTP code (#259). */
+function Unlock({ api, onDone }: { api: GalleryApi; onDone: () => void }) {
+  const [login, setLogin] = useState<CognitoConfig | 'code'>();
+  const [error, setError] = useState<string>();
+
+  useEffect(() => {
+    let live = true;
+    api.adminLogin().then(
+      (config) => live && setLogin(config ?? 'code'),
+      (e: unknown) => live && setError(errorText(e)),
+    );
+    return () => {
+      live = false;
+    };
+  }, [api]);
+
+  if (error) {
+    return (
+      <p className="g-error" role="alert">
+        Die Anmeldung ist gerade nicht möglich: {error}
+      </p>
+    );
+  }
+  if (login === undefined) return <p className="g-hint">Lade …</p>;
+  if (login === 'code') return <CodeForm api={api} onDone={onDone} />;
+  return (
+    <div className="g-code">
+      <div className="g-code-head">
+        <h3>Als Admin anmelden</h3>
+        <p className="g-hint">
+          Mit E-Mail-Adresse, Passwort und dem Code aus der Authenticator-App. Auf diesem Gerät
+          bleiben Sie danach bis zu 30 Tage angemeldet.
+        </p>
+      </div>
+      <button
+        type="button"
+        className="g-btn"
+        onClick={() =>
+          void api.startAdminLogin(login).catch((e: unknown) => setError(errorText(e)))
+        }
+      >
+        Zur Anmeldung
+      </button>
+    </div>
+  );
+}
+
 /** Longest user name the backend takes. */
 const MAX_USER_NAME = 40;
 
@@ -361,7 +409,7 @@ function UserList({
             {user.locked && ' (gesperrt)'}
           </strong>
           {user.role === 'admin' ? (
-            <span className="g-hint">sieht in der Verwaltung alle Hubs</span>
+            <span className="g-hint">sieht in der Verwaltung alle Hubs · Nummer {user.userId}</span>
           ) : (
             <>
               <span className="g-user-hubs" role="group" aria-label={`Hubs für ${user.name}`}>
@@ -496,7 +544,7 @@ export function AdminView({ api, now }: { api: GalleryApi; now: () => number }) 
   if (!elevated) {
     return (
       <section className="g-admin" aria-label="Verwaltung">
-        <CodeForm api={api} onDone={() => setElevated(true)} />
+        <Unlock api={api} onDone={() => setElevated(true)} />
       </section>
     );
   }
@@ -686,6 +734,15 @@ export function AdminView({ api, now }: { api: GalleryApi; now: () => number }) 
                 </ul>
               )}
             </section>
+            {api.canSignOut() && (
+              <button
+                type="button"
+                className="g-btn g-btn--small g-btn--quiet g-signout"
+                onClick={() => void api.signOut()}
+              >
+                Als Admin abmelden
+              </button>
+            )}
           </>
         )
       )}

@@ -84,6 +84,12 @@ accounts are created and changed only with `npm run add-user` in `backend/`. A l
 bottom lists the last logins and changes. `?demo=admin-code` shows the code
 prompt in the demo (code `123456`).
 
+If the backend has the Cognito sign-in (#552), the admin view asks for that
+login instead of the code (`src/gallery/adminAuth.ts`, authorization code flow
+with PKCE). It also works without a set-up link: the start page then shows "Als
+Admin anmelden". The tokens stay in `localStorage` until "Als Admin abmelden" or
+for up to 30 days. Set-up: `backend/README.md`.
+
 ### Empty triggers (#442)
 
 "Leere erkennen" marks recordings that probably show nothing (wind, sun,

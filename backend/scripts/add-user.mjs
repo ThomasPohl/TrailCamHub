@@ -11,8 +11,14 @@
 //   npm run add-user -- --user <userId> --email opa@example.org   # mail notices (#445)
 //   npm run add-user -- --user <userId> --notify hubSilent,battery # only these (default: all)
 //   npm run add-user -- --user <userId> --no-email                 # no more mail
+//   npm run add-user -- --user <adminId> --sign-in thomas@example.org # Cognito login (#552)
 //
-// An admin has a second factor (TOTP): a new admin gets a secret, shown once
+// --sign-in creates the login of an admin in Cognito: Cognito mails a temporary
+// password, and the first login asks for a new one and an authenticator app. It
+// changes neither the admin's link nor his mail notices. Works together with
+// --name "…" --admin for a new admin.
+//
+// Without Cognito, an admin has a second factor (TOTP): a new admin gets a secret, shown once
 // as an otpauth:// URI (add it to an authenticator app, e.g. by QR code). The
 // gallery asks for the 6-digit code before it opens the admin view; the plain
 // link of an admin only shows his own hubs. Admin accounts are changed only
@@ -43,6 +49,7 @@ const { values } = parseArgs({
     email: { type: 'string' },
     'no-email': { type: 'boolean', default: false },
     notify: { type: 'string' },
+    'sign-in': { type: 'string' },
     'app-url': {
       type: 'string',
       default: 'https://thomaspohl.github.io/TrailCamHub/app/gallery.html',
@@ -63,6 +70,11 @@ if (values.user && !/^\d{16}$/.test(values.user)) fail('--user must be a gallery
 if (values.revoke && !values.user) fail('--revoke needs --user <userId>');
 if (values['rotate-totp'] && !values.user) fail('--rotate-totp needs --user <adminId>');
 if (values.email && values['no-email']) fail('--email and --no-email exclude each other');
+const signIn = values['sign-in'];
+if (signIn !== undefined && !/^[^\s@,]+@[^\s@,]+\.[^\s@,]+$/.test(signIn)) {
+  fail('--sign-in must be a mail address');
+}
+if (signIn && !values.user && !values.admin) fail('--sign-in is only for admins (--admin)');
 const NOTIFY_KINDS = ['hubSilent', 'cameraNotRead', 'battery'];
 let notify;
 if (values.notify !== undefined) {
@@ -137,6 +149,47 @@ function invoke(event) {
   }
 }
 
+/** The login of an admin in Cognito (#552); the user name is the gallery user id. */
+function createSignIn(userId, email) {
+  const pool = aws([
+    'cloudformation',
+    'describe-stacks',
+    '--stack-name',
+    values.stack,
+    '--query',
+    "Stacks[0].Outputs[?OutputKey=='AdminUserPoolId'].OutputValue | [0]",
+    '--output',
+    'text',
+  ]);
+  if (!pool || pool === 'None') {
+    fail(`stack ${values.stack} has no user pool; deploy it with AdminSignIn=true first`);
+  }
+  aws([
+    'cognito-idp',
+    'admin-create-user',
+    '--user-pool-id',
+    pool,
+    '--username',
+    String(userId),
+    '--user-attributes',
+    `Name=email,Value=${email}`,
+    'Name=email_verified,Value=true',
+    '--desired-delivery-mediums',
+    'EMAIL',
+    '--query',
+    'User.UserStatus',
+    '--output',
+    'text',
+  ]);
+  console.log(`Created the login for admin ${userId}; Cognito sends a temporary password by mail.`);
+}
+
+// For an existing admin only the login is created; his link stays as it is.
+if (signIn && values.user) {
+  createSignIn(values.user, signIn);
+  process.exit(0);
+}
+
 if (values.revoke) {
   const revoked = invoke({ admin: 'revokeAppUser', userId: Number(values.user) });
   if (!revoked.ok) fail(revoked.error);
@@ -169,3 +222,5 @@ if (result.totpSecret) {
   console.log(`\n  ${result.totpUri}\n`);
   console.log(`  or enter the secret by hand: ${result.totpSecret}\n`);
 }
+
+if (signIn) createSignIn(result.userId, signIn);

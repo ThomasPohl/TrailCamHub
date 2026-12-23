@@ -2,6 +2,7 @@ import { ApiError } from '../api/http';
 import type { Camera, CameraSettings, DeleteTarget, MediaItem } from '../api/types';
 import { compareThumbnails, judge, MAX_MISMATCH, splitMismatchedPairs } from './stamp';
 import { fetchLatestRelease } from './release';
+import type { AdminAuth, CognitoConfig } from './adminAuth';
 import { cameraFile, videoFileName } from './text';
 import type { ScheduleConfig } from '../api/types';
 import type {
@@ -184,12 +185,16 @@ export class HttpGalleryApi implements GalleryApi {
   private cameras = new Map<string, Camera>();
   /** The admin session (#259): used instead of the token while it lasts. */
   private session?: { value: string; expiresAt: number };
+  /** Admin sign-in through Cognito (#552); used instead of the token while it lasts. */
+  private auth?: AdminAuth;
+  private onSignedOut?: () => void;
   /** Whether `/v1/me` says admin; asked only for the debug switches (#431). */
   private adminCheck?: Promise<boolean>;
 
   constructor(
     baseUrl: string,
-    private readonly token: string,
+    /** Absent for an admin who signed in without a set-up link (#552). */
+    private readonly token: string | undefined,
     private readonly fetchFn: typeof fetch = (...args) => fetch(...args),
     /**
      * With `?debug` in the address: log how videos and photos are paired.
@@ -205,6 +210,30 @@ export class HttpGalleryApi implements GalleryApi {
   ) {
     this.baseUrl = baseUrl.replace(/\/+$/, '');
     this.session = this.restoreSession();
+  }
+
+  /** `onSignedOut`: the sign-in ended by itself (expired, or the admin was locked out). */
+  useAdminAuth(auth: AdminAuth, onSignedOut?: () => void): void {
+    this.auth = auth;
+    this.onSignedOut = onSignedOut;
+  }
+
+  async adminLogin(): Promise<CognitoConfig | undefined> {
+    if (!this.auth) return undefined;
+    return fetchAdminLogin(this.baseUrl, this.fetchFn);
+  }
+
+  async startAdminLogin(config: CognitoConfig): Promise<void> {
+    if (this.auth) window.location.assign(await this.auth.startUrl(config));
+  }
+
+  canSignOut(): boolean {
+    return this.auth?.signedIn() ?? false;
+  }
+
+  async signOut(): Promise<void> {
+    const url = await this.auth?.signOutUrl();
+    if (url) window.location.assign(url);
   }
 
   async status(): Promise<GalleryStatus> {
@@ -518,6 +547,11 @@ export class HttpGalleryApi implements GalleryApi {
   }
 
   elevated(): boolean {
+    return this.canSignOut() || this.sessionActive();
+  }
+
+  /** The 15-minute session after a TOTP code (#259). */
+  private sessionActive(): boolean {
     return this.session !== undefined && this.session.expiresAt > this.now();
   }
 
@@ -604,7 +638,7 @@ export class HttpGalleryApi implements GalleryApi {
     try {
       if (!this.storage) return;
       if (this.session) {
-        const stored: StoredSession = { ...this.session, token: this.token };
+        const stored: StoredSession = { ...this.session, token: this.token ?? '' };
         this.storage.setItem(SESSION_KEY, JSON.stringify(stored));
       } else {
         this.storage.removeItem(SESSION_KEY);
@@ -621,10 +655,15 @@ export class HttpGalleryApi implements GalleryApi {
 
   private async request<T>(method: string, path: string, body?: unknown): Promise<T> {
     // An active admin session replaces the token, except to get one.
-    const useSession = this.elevated() && path !== '/v1/admin/elevate';
+    const access = await this.auth?.accessToken();
+    const useSession = !access && this.sessionActive() && path !== '/v1/admin/elevate';
     const headers: Record<string, string> = {
       Accept: 'application/json',
-      Authorization: useSession ? `Admin ${this.session?.value}` : `Bearer ${this.token}`,
+      Authorization: access
+        ? `Cognito ${access}`
+        : useSession
+          ? `Admin ${this.session?.value}`
+          : `Bearer ${this.token ?? ''}`,
     };
     if (body !== undefined) headers['Content-Type'] = 'application/json';
     const response = await this.fetchFn(this.baseUrl + path, {
@@ -633,6 +672,12 @@ export class HttpGalleryApi implements GalleryApi {
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     if (!response.ok) {
+      if (access && response.status === 401) {
+        // The backend refuses this admin (locked out): go on as a user, if there is a link.
+        this.auth?.forget();
+        this.onSignedOut?.();
+        if (this.token) return this.request<T>(method, path, body);
+      }
       if (useSession && response.status === 401) {
         // The session ended (or its token or secret was rotated): carry on
         // with the plain token, so the admin view asks for a code again.
@@ -644,4 +689,15 @@ export class HttpGalleryApi implements GalleryApi {
     }
     return (await response.json()) as T;
   }
+}
+
+/** How an admin signs in; undefined without Cognito or with an older backend (#552). */
+export async function fetchAdminLogin(
+  baseUrl: string,
+  fetchFn: typeof fetch = (...args) => fetch(...args),
+): Promise<CognitoConfig | undefined> {
+  const response = await fetchFn(`${baseUrl.replace(/\/+$/, '')}/v1/auth/config`);
+  if (response.status === 404) return undefined;
+  if (!response.ok) throw new ApiError(response.status, `HTTP ${response.status}`);
+  return ((await response.json()) as { cognito?: CognitoConfig }).cognito;
 }
