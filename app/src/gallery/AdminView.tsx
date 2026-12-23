@@ -1515,10 +1515,13 @@ const CHART_H = 64;
 /** Room around the plot, so lines and the marker are not cut off at the edge. */
 const CHART_PAD = 4;
 const CHART_BOX_W = CHART_W + 2 * CHART_PAD;
-const CHART_BOX_H = CHART_H + 2 * CHART_PAD;
+/** The strip with the hub's cell temperature, below the level. */
+const TEMPERATURE_H = 36;
+const TEMPERATURE_GAP = 10;
 
 /**
  * A small line of the battery level, 0-100 %, over the samples' time span.
+ * For a hub that measures it, the cell temperature follows in a strip below.
  * Pointing at it shows the time and value of the nearest sample.
  */
 export function BatteryChart({
@@ -1566,6 +1569,9 @@ export function BatteryChart({
   if (current.length > 0) lines.push(current.join(' '));
   const ticks = points.filter(charging).map((s) => x(s.at));
   const summary = `${label}: Akku ${first.batPercent} % → ${last.batPercent} %`;
+  const strip = camera ? undefined : temperatureStrip(points);
+  const plotH = CHART_H + (strip ? TEMPERATURE_GAP + TEMPERATURE_H : 0);
+  const boxH = plotH + 2 * CHART_PAD;
   const level = camera && reportsLevels(samples) ? batteryLevel(samples) : undefined;
   const forecast = level ? undefined : batteryForecast(samples, quiet);
   const hovered = hoverAt === undefined ? undefined : nearestSample(points, hoverAt);
@@ -1581,13 +1587,14 @@ export function BatteryChart({
       <figcaption>{summary}</figcaption>
       {level && <p className="g-chart__forecast">{levelText(level, now)}</p>}
       {forecast && <p className="g-chart__forecast">{forecastText(forecast, now)}</p>}
+      {strip && <p className="g-chart__forecast">{strip.text}</p>}
       <div className="g-chart__plot">
         <svg
-          viewBox={`${-CHART_PAD} ${-CHART_PAD} ${CHART_BOX_W} ${CHART_BOX_H}`}
+          viewBox={`${-CHART_PAD} ${-CHART_PAD} ${CHART_BOX_W} ${boxH}`}
           width={CHART_BOX_W}
-          height={CHART_BOX_H}
+          height={boxH}
           role="img"
-          aria-label={summary}
+          aria-label={strip ? `${summary}, ${strip.text}` : summary}
           onPointerDown={point}
           onPointerMove={point}
           onPointerLeave={leave}
@@ -1601,18 +1608,38 @@ export function BatteryChart({
             className="g-chart__low"
           />
           {ticks.map((tx) => (
-            <line key={tx} x1={tx} y1={0} x2={tx} y2={CHART_H} className="g-chart__charging" />
+            <line key={tx} x1={tx} y1={0} x2={tx} y2={plotH} className="g-chart__charging" />
           ))}
           {lines.map((xy) => (
             <polyline key={xy} points={xy} className="g-chart__line" />
           ))}
+          {strip && (
+            <>
+              <line
+                x1={0}
+                y1={strip.y(0)}
+                x2={CHART_W}
+                y2={strip.y(0)}
+                className="g-chart__freezing"
+              />
+              {strip.runs.map((run) => (
+                <polyline
+                  key={run[0]?.at}
+                  points={run
+                    .map((s) => `${x(s.at).toFixed(1)},${strip.y(s.temperature).toFixed(1)}`)
+                    .join(' ')}
+                  className="g-chart__temperature"
+                />
+              ))}
+            </>
+          )}
           {hovered && (
             <>
               <line
                 x1={x(hovered.at)}
                 y1={0}
                 x2={x(hovered.at)}
-                y2={CHART_H}
+                y2={plotH}
                 className="g-chart__cursor"
               />
               <circle
@@ -1635,12 +1662,48 @@ export function BatteryChart({
             }}
           >
             <strong>{hovered.batPercent} %</strong>
-            {chargingText(hovered.charging, hovered.chargeRate)} · {clockTime(hovered.at, now)}
+            {chargingText(hovered.charging, hovered.chargeRate)}
+            {strip && hovered.temperature !== undefined
+              ? ` · ${temperatureText(hovered.temperature)}`
+              : ''}{' '}
+            · {clockTime(hovered.at, now)}
           </div>
         )}
       </div>
     </figure>
   );
+}
+
+/**
+ * The cell temperature for the strip of `BatteryChart`: runs of samples that
+ * have one, the height of a value, and the range as text. The scale always
+ * holds 0-10 °C, where the charging stops. Undefined without any value.
+ */
+function temperatureStrip(samples: Sample[]) {
+  const runs: Array<Array<{ at: number; temperature: number }>> = [];
+  let run: Array<{ at: number; temperature: number }> = [];
+  for (const { at, temperature } of samples) {
+    if (temperature === undefined) {
+      run = [];
+      continue;
+    }
+    if (run.length === 0) runs.push(run);
+    run.push({ at, temperature });
+  }
+  const values = runs.flat().map((s) => s.temperature);
+  if (values.length === 0) return undefined;
+  const min = Math.min(...values);
+  const max = Math.max(...values);
+  const low = Math.min(0, min);
+  const high = Math.max(10, max);
+  const range =
+    min === max ? temperatureText(min) : `${temperatureText(min)} bis ${temperatureText(max)}`;
+  return {
+    runs,
+    y: (celsius: number) =>
+      CHART_H + TEMPERATURE_GAP + ((high - celsius) / (high - low)) * TEMPERATURE_H,
+    text: `Akku-Temperatur: ${range} (gestrichelt: 0 °C)`,
+  };
 }
 
 /**

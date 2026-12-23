@@ -42,3 +42,51 @@ describe('BatteryChart tooltip', () => {
     );
   });
 });
+
+describe('BatteryChart temperature', () => {
+  const now = 1_000_000;
+  const sample = (hoursAgo: number, temperature?: number) => ({
+    at: now - hoursAgo * 3600,
+    batPercent: 80,
+    ...(temperature !== undefined && { temperature }),
+  });
+  const lines = (container: HTMLElement) => container.querySelectorAll('.g-chart__temperature');
+
+  it('draws the cell temperature of the hub and breaks the line where it is missing', () => {
+    const { container } = render(
+      <BatteryChart
+        label="Hub"
+        samples={[sample(4, 6.5), sample(3, -1.5), sample(2), sample(1, 0), sample(0, 3)]}
+        now={now}
+      />,
+    );
+    expect(
+      screen.getByText('Akku-Temperatur: -1,5 °C bis 6,5 °C (gestrichelt: 0 °C)'),
+    ).toBeInTheDocument();
+    expect(lines(container)).toHaveLength(2);
+    expect(container.querySelectorAll('.g-chart__freezing')).toHaveLength(1);
+
+    const chart = screen.getByRole('img');
+    vi.spyOn(chart, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 0, 328, 118));
+    fireEvent.pointerMove(chart, { clientX: 84 });
+    expect(screen.getByRole('tooltip')).toHaveTextContent(
+      `80 % · -1,5 °C · ${clockTime(now - 3 * 3600, now)}`,
+    );
+    fireEvent.pointerMove(chart, { clientX: 164 });
+    expect(screen.getByRole('tooltip')).toHaveTextContent(
+      `80 % · ${clockTime(now - 2 * 3600, now)}`,
+    );
+  });
+
+  it('shows no strip without a sensor, nor for a camera', () => {
+    const { container, rerender } = render(
+      <BatteryChart label="Hub" samples={[sample(1), sample(0)]} now={now} />,
+    );
+    expect(lines(container)).toHaveLength(0);
+    rerender(
+      <BatteryChart label="Kamera" samples={[sample(1, 5), sample(0, 6)]} now={now} camera />,
+    );
+    expect(lines(container)).toHaveLength(0);
+    expect(screen.queryByText(/Akku-Temperatur/)).toBeNull();
+  });
+});

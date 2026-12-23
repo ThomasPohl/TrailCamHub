@@ -240,8 +240,8 @@ const TOOLS: Tool[] = [
     name: 'get_battery_history',
     title: 'Battery history',
     description:
-      'Battery and temperature of a hub and its cameras over the last days, one line per UTC ' +
-      `day, or per sample with hourly=true (at most ${MAX_HOURLY_DAYS} days). For trends such ` +
+      'Battery and temperature of a hub (its battery cell) and its cameras over the last days, ' +
+      `one line per UTC day, or per sample with hourly=true (at most ${MAX_HOURLY_DAYS} days). For trends such ` +
       'as a battery that drains faster than before.',
     inputSchema: schema(
       {

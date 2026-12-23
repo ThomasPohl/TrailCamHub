@@ -190,6 +190,7 @@ export interface Sample {
   /** Cell voltage of the hub, mV (#421). */
   millivolts?: number;
   sdFreeMB?: number;
+  /** °C: the camera's own reading, or the cell of the hub. */
   temperature?: number;
 }
 

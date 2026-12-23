@@ -265,16 +265,34 @@ describe('read-only access for Claude (#552)', () => {
     await w.enable();
     const day = 24 * 3600;
     const start = Math.floor(NOW / day) * day;
-    await w.store.addSample({ hubId: HUB_ID }, { at: start - day + 60, batPercent: 70 });
-    await w.store.addSample({ hubId: HUB_ID }, { at: start - day + 7200, batPercent: 60 });
+    await w.store.addSample(
+      { hubId: HUB_ID },
+      { at: start - day + 60, batPercent: 70, temperature: 6.5 },
+    );
+    await w.store.addSample(
+      { hubId: HUB_ID },
+      { at: start - day + 7200, batPercent: 60, temperature: -1.5 },
+    );
     await w.store.addSample({ hubId: HUB_ID }, { at: start + 60, batPercent: 90, charging: true });
     const daily = await w.tool('get_battery_history', { hub_id: HUB_ID });
     expect(daily?.structuredContent?.hub).toMatchObject([
-      { samples: 2, battery_first: 70, battery_last: 60, battery_min: 60, battery_max: 70 },
+      {
+        samples: 2,
+        battery_first: 70,
+        battery_last: 60,
+        battery_min: 60,
+        battery_max: 70,
+        temperature_min_c: -1.5,
+        temperature_max_c: 6.5,
+      },
       { samples: 1, battery_last: 90, charging_samples: 1 },
     ]);
     const hourly = await w.tool('get_battery_history', { hub_id: HUB_ID, days: 3, hourly: true });
-    expect(hourly?.structuredContent?.hub).toHaveLength(3);
+    expect(hourly?.structuredContent?.hub).toMatchObject([
+      { temperature_c: 6.5 },
+      { temperature_c: -1.5 },
+      { battery_percent: 90 },
+    ]);
     for (const args of [{ days: 31 }, { days: 0 }, { days: 1.5 }, { days: 4, hourly: true }]) {
       const result = await w.tool('get_battery_history', { hub_id: HUB_ID, ...args });
       expect(result?.isError).toBe(true);

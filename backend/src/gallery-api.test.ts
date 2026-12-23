@@ -566,6 +566,22 @@ describe('battery history (#76)', () => {
     expect(await stored()).toBeUndefined();
   });
 
+  it('keeps the temperature of the hub battery in the history', async () => {
+    const world = await galleryWorld();
+    let now = NOW;
+    world.deps.now = () => now;
+    // The last one is not a value the sensor can measure.
+    for (const hubBatTemperature of [-0.5, 0, undefined, 300]) {
+      await handleRequest(
+        hubRequest('/v1/device/checkin', world.hubKey, { hubBatPercent: 80, hubBatTemperature }),
+        world.deps,
+      );
+      now += 3700;
+    }
+    const samples = await world.deps.store.listSamples({ hubId: HUB_ID }, NOW);
+    expect(samples.map((s) => s.temperature)).toEqual([-0.5, 0, undefined, undefined]);
+  });
+
   it('keeps one sample per hour for hub and camera and shows them to the admin', async () => {
     const world = await galleryWorld();
     let now = NOW;

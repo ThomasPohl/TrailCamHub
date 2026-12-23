@@ -177,8 +177,8 @@ delete requests of the last 7 days. The gallery shows them to the admin; they
 are not sent anywhere yet.
 
 **Battery history** (#76): each check-in stores a sample of the hub battery
-and of each camera (battery, SD free, temperature; the camera's at its read
-time) as `HUB#<id>` / `CAM#<id>`, `BAT#<at>`, at most one per hour and owner,
+(level, charging, voltage, temperature of the cell) and of each camera
+(battery, SD free, temperature; the camera's at its read time) as `HUB#<id>` / `CAM#<id>`, `BAT#<at>`, at most one per hour and owner,
 deleted by the DynamoDB TTL after half a year. The admin view draws the last
 30 days.
 
