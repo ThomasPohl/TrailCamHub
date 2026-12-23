@@ -171,6 +171,14 @@ void find_bool(const std::string &json, const std::string &key, bool &out)
     }
 }
 
+// A value in tenths as a JSON number: -5 -> "-0.5".
+std::string tenths(int value)
+{
+    const int magnitude = value < 0 ? -value : value;
+    return std::string(value < 0 ? "-" : "") + std::to_string(magnitude / 10) +
+           "." + std::to_string(magnitude % 10);
+}
+
 }  // namespace
 
 std::string json_escape(const std::string &text)
@@ -229,16 +237,16 @@ std::string build_checkin_json(const CheckinRequest &request)
         out += std::string(",\"hubCharging\":") +
                (request.hub_charging != 0 ? "true" : "false");
     }
+    if (request.has_hub_charge_rate) {
+        out +=
+            ",\"hubChargeRate\":" + tenths(request.hub_charge_rate_decipercent);
+    }
     if (request.hub_bat_millivolts >= 0) {
         out += ",\"hubBatMillivolts\":" +
                std::to_string(request.hub_bat_millivolts);
     }
     if (request.has_hub_bat_temperature) {
-        const int value = request.hub_bat_decidegrees;
-        const int magnitude = value < 0 ? -value : value;
-        out += std::string(",\"hubBatTemperature\":") + (value < 0 ? "-" : "") +
-               std::to_string(magnitude / 10) + "." +
-               std::to_string(magnitude % 10);
+        out += ",\"hubBatTemperature\":" + tenths(request.hub_bat_decidegrees);
     }
     if (request.hub_bat_percent >= 0) {
         out += ",\"hubBatPercent\":" + std::to_string(request.hub_bat_percent);

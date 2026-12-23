@@ -27,6 +27,7 @@ import { nearestSample, sparkPoints } from './sparkline';
 import { monthlyUsage } from './usage';
 import { isNewer } from './release';
 import {
+  chargingText,
   clockTime,
   faultText,
   forecastText,
@@ -700,7 +701,11 @@ function HubPage({
                 </>
               )}
               <dt>Akku</dt>
-              <dd>{hub.batPercent !== undefined ? `${hub.batPercent} %` : '–'}</dd>
+              <dd>
+                {hub.batPercent !== undefined
+                  ? `${hub.batPercent} %${chargingText(hub.charging, hub.chargeRate)}`
+                  : '–'}
+              </dd>
               {hub.batTemperature !== undefined && (
                 <>
                   <dt>Akku-Temperatur</dt>
@@ -1333,7 +1338,7 @@ export function BatteryChart({
             }}
           >
             <strong>{hovered.batPercent} %</strong>
-            {hovered.charging && ' (lädt)'} · {clockTime(hovered.at, now)}
+            {chargingText(hovered.charging, hovered.chargeRate)} · {clockTime(hovered.at, now)}
           </div>
         )}
       </div>

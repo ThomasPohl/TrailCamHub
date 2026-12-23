@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  chargingText,
   badgeText,
   nextContactText,
   cameraFile,
@@ -19,6 +20,14 @@ import {
 const WALL = Date.UTC(2026, 10, 15, 14, 2) / 1000;
 
 describe('gallery texts', () => {
+  it('shows the charge rate only while charging', () => {
+    expect(chargingText(true, 72.5)).toBe(' (lädt, +72,5 %/h)');
+    // Firmware without the rate.
+    expect(chargingText(true)).toBe(' (lädt)');
+    expect(chargingText(false, -13.3)).toBe('');
+    expect(chargingText()).toBe('');
+  });
+
   it('shows a temperature with a decimal comma', () => {
     expect(temperatureText(4.5)).toBe('4,5 °C');
     expect(temperatureText(-10)).toBe('-10,0 °C');

@@ -155,6 +155,7 @@ bool read_gauge_once(Reading &out, bool &attempted)
     out.gauge_percent = soc_to_percent(soc);
     std::uint16_t crate = 0;
     if (read_register(kRegCrate, crate)) {
+        out.rate_known = true;
         out.rate_millipercent_per_hour = crate_to_millipercent_per_hour(crate);
         out.charging = is_charging(out.rate_millipercent_per_hour);
     }

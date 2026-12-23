@@ -239,7 +239,7 @@ describe('GalleryApp', () => {
     expect(attention).toHaveTextContent('Kamera „Wiese“: Akku schwach (18 %).');
     fireEvent.click(screen.getByRole('button', { name: 'Hub Garten: 2 Hinweise' }));
     const hub = await screen.findByRole('article', { name: 'Hub Garten' });
-    expect(within(hub).getByText('84 %')).toBeInTheDocument();
+    expect(within(hub).getByText('84 % (lädt, +12,5 %/h)')).toBeInTheDocument();
     fireEvent.click(within(hub).getByRole('tab', { name: 'Hinweise (2)' }));
     const faults = within(hub).getByRole('list', { name: 'Störungen Garten' });
     expect(faults).toHaveTextContent('Kamera „Wiese“: Akku schwach (18 %).');

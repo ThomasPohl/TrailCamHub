@@ -683,6 +683,24 @@ describe('charging state of the hub (#421)', () => {
     expect(chargingSample({ hubCharging: false })).toEqual({ charging: false });
     expect(chargingSample({ hubCharging: 'yes', hubBatMillivolts: 12 } as never)).toEqual({});
     expect(chargingSample({ hubBatMillivolts: 4187.5 })).toEqual({});
+    expect(chargingSample({ hubChargeRate: 72.5 })).toEqual({ chargeRate: 72.5 });
+    expect(chargingSample({ hubChargeRate: -13.3 })).toEqual({ chargeRate: -13.3 });
+    expect(chargingSample({ hubChargeRate: 6000 })).toEqual({});
+  });
+
+  it('keeps flag and rate with the hub and drops them when no longer reported', async () => {
+    const world = await galleryWorld();
+    const checkin = (body: object) =>
+      handleRequest(hubRequest('/v1/device/checkin', world.hubKey, body), world.deps);
+    const stored = () => world.deps.store.getHub(HUB_ID);
+    await checkin({ hubBatPercent: 45, hubCharging: true, hubChargeRate: 72.5 });
+    expect(await stored()).toMatchObject({ charging: true, chargeRate: 72.5 });
+    // Firmware that sends the flag only.
+    await checkin({ hubBatPercent: 46, hubCharging: true });
+    expect((await stored())?.charging).toBe(true);
+    expect((await stored())?.chargeRate).toBeUndefined();
+    await checkin({ hubBatPercent: 46 });
+    expect((await stored())?.charging).toBeUndefined();
   });
 });
 

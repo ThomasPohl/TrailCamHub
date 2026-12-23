@@ -319,6 +319,8 @@ function toCamera(
     bleVersion: record.bleVersion,
     cameraName: record.cameraName,
     hubBatPercent: hub?.batPercent,
+    hubCharging: hub?.charging,
+    hubChargeRate: hub?.chargeRate,
     hubBatTemperature: hub?.batTemperature,
     lastSeen: record.lastSeen,
     hubLastSeen: hub?.lastSeen ?? 0,
@@ -402,6 +404,8 @@ async function adminHubs(req: ApiRequest, _p: Record<string, string>, deps: Deps
       name: hub.name,
       firmware: hub.firmware,
       batPercent: hub.batPercent,
+      charging: hub.charging,
+      chargeRate: hub.chargeRate,
       batTemperature: hub.batTemperature,
       powerMode: hub.powerMode,
       uplink: hub.uplink,
@@ -1202,12 +1206,17 @@ export function parseMemory(raw: unknown): HubMemory | undefined {
   return memory;
 }
 
-/** Charging flag and cell voltage of a check-in, only what is plausible (#421). */
+/** Highest charge rate taken as a measurement, %/h in either direction. */
+const MAX_CHARGE_RATE = 500;
+
+/** Charging flag, charge rate and cell voltage of a check-in, only what is plausible (#421). */
 export function chargingSample(
-  body: Pick<CheckinRequest, 'hubCharging' | 'hubBatMillivolts'>,
-): Pick<Sample, 'charging' | 'millivolts'> {
-  const sample: Pick<Sample, 'charging' | 'millivolts'> = {};
+  body: Pick<CheckinRequest, 'hubCharging' | 'hubChargeRate' | 'hubBatMillivolts'>,
+): Pick<Sample, 'charging' | 'chargeRate' | 'millivolts'> {
+  const sample: Pick<Sample, 'charging' | 'chargeRate' | 'millivolts'> = {};
   if (typeof body.hubCharging === 'boolean') sample.charging = body.hubCharging;
+  const rate = optionalNumber(body.hubChargeRate);
+  if (rate !== undefined && Math.abs(rate) <= MAX_CHARGE_RATE) sample.chargeRate = rate;
   const mv = optionalNumber(body.hubBatMillivolts);
   if (mv !== undefined && Number.isInteger(mv) && mv >= 2000 && mv <= 5000) sample.millivolts = mv;
   return sample;
@@ -1338,11 +1347,14 @@ async function checkin(req: ApiRequest, _p: Record<string, string>, deps: Deps) 
   if (firmware && hub.firmware && firmware !== hub.firmware && !reportedByHub) {
     await deps.store.addFirmwareChange(hub.hubId, { at: now, from: hub.firmware, to: firmware });
   }
+  const charge = chargingSample(body);
   await deps.store.updateHub(
     hub.hubId,
     {
       firmware,
       batPercent: optionalNumber(body.hubBatPercent),
+      charging: charge.charging,
+      chargeRate: charge.chargeRate,
       batTemperature: batTemperatureOf(body),
       powerMode: powerModeOf(body),
       schedule: sanitizeSchedule(body.schedule, now),
@@ -1355,6 +1367,8 @@ async function checkin(req: ApiRequest, _p: Record<string, string>, deps: Deps) 
     // the admin view shows "unknown" and not a stale percentage.
     [
       ...(optionalNumber(body.hubBatPercent) === undefined ? (['batPercent'] as const) : []),
+      ...(charge.charging === undefined ? (['charging'] as const) : []),
+      ...(charge.chargeRate === undefined ? (['chargeRate'] as const) : []),
       ...(batTemperatureOf(body) === undefined ? (['batTemperature'] as const) : []),
       // Older firmware sends no mode: do not keep an old one as current.
       ...(powerModeOf(body) === undefined ? (['powerMode'] as const) : []),
@@ -1372,7 +1386,7 @@ async function checkin(req: ApiRequest, _p: Record<string, string>, deps: Deps) 
     {
       at: now,
       batPercent: optionalNumber(body.hubBatPercent),
-      ...chargingSample(body),
+      ...charge,
     },
   );
 

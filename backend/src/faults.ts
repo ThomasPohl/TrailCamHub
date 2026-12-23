@@ -129,7 +129,12 @@ export function hubFaults(
   const bat = hub.batPercent;
   if (stretch === 'hubBatteryCritical' || (bat !== undefined && bat <= HUB_BATTERY_CRITICAL)) {
     faults.push({ kind: 'hubBatteryCritical', level: 'error', value: bat });
-  } else if (stretch === 'hubBatteryLow' || (bat !== undefined && bat <= HUB_BATTERY_LOW)) {
+  } else if (
+    // A hub on its charger is not about to run empty; critical still counts,
+    // because the hub reads no camera then, charging or not.
+    hub.charging !== true &&
+    (stretch === 'hubBatteryLow' || (bat !== undefined && bat <= HUB_BATTERY_LOW))
+  ) {
     faults.push({ kind: 'hubBatteryLow', level: 'warning', value: bat });
   }
 

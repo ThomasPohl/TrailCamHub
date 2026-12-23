@@ -38,6 +38,8 @@ const meadow = {
 const checkinBody: CheckinRequest = {
   hubFirmware: '0.5.0',
   hubBatPercent: 91,
+  hubCharging: true,
+  hubChargeRate: 72.5,
   hubBatTemperature: 4.5,
   cameras: [garden, meadow],
 };
@@ -405,6 +407,8 @@ describe('app API', () => {
       hubId: 'garden-hub',
       hubName: 'Garden hub',
       hubBatPercent: 91,
+      hubCharging: true,
+      hubChargeRate: 72.5,
       hubBatTemperature: 4.5,
       batPercent: 40,
     });

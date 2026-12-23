@@ -8,7 +8,7 @@ describe('BatteryChart tooltip', () => {
   const now = start + 10 * 86_400;
   const samples = [
     { at: start, batPercent: 90 },
-    { at: start + 5 * 86_400, batPercent: 100, charging: true },
+    { at: start + 5 * 86_400, batPercent: 100, charging: true, chargeRate: 12.5 },
     { at: now, batPercent: 62 },
   ];
 
@@ -38,7 +38,7 @@ describe('BatteryChart tooltip', () => {
     const chart = renderChart();
     fireEvent.pointerMove(chart, { clientX: 214 });
     expect(screen.getByRole('tooltip')).toHaveTextContent(
-      `100 % (lädt) · ${clockTime(start + 5 * 86_400, now)}`,
+      `100 % (lädt, +12,5 %/h) · ${clockTime(start + 5 * 86_400, now)}`,
     );
   });
 });
