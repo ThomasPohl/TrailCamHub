@@ -600,6 +600,7 @@ export function AdminView({ api, now }: { api: GalleryApi; now: () => number }) 
           if (e instanceof ApiError && e.status === 502) {
             throw new Error(
               `Die Anmeldung bei Cognito ließ sich nicht löschen. „${c.name}“ ist gesperrt; bitte später noch einmal löschen.`,
+              { cause: e },
             );
           }
           throw e;
