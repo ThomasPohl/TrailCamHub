@@ -114,6 +114,7 @@ export interface GalleryStatus {
 
 /** Who is signed in; only the admin gets the admin view (#264). */
 export interface Me {
+  userId: number;
   name: string;
   admin: boolean;
 }

@@ -508,8 +508,8 @@ export class HttpGalleryApi implements GalleryApi {
   }
 
   async me(): Promise<Me> {
-    const me = await this.request<{ name: string; role: string }>('GET', '/v1/me');
-    return { name: me.name, admin: me.role === 'admin' };
+    const me = await this.request<{ userId: number; name: string; role: string }>('GET', '/v1/me');
+    return { userId: me.userId, name: me.name, admin: me.role === 'admin' };
   }
 
   latestFirmware(): Promise<string | undefined> {

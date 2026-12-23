@@ -388,12 +388,15 @@ function UserActions({
 /** Every user with a checkbox per hub (#552); a click takes effect at once. */
 function UserList({
   users,
+  ownId,
   hubs,
   busy,
   onHubs,
   onConfirm,
 }: {
   users: AdminUser[];
+  /** The user who is signed in. */
+  ownId?: number;
   hubs: AdminHub[];
   busy: boolean;
   onHubs(user: AdminUser, hubIds: string[]): void;
@@ -408,6 +411,7 @@ function UserList({
             {user.role === 'admin' && ' (Admin)'}
             {user.locked && ' (gesperrt)'}
           </strong>
+          {user.userId === ownId && <span className="g-pill g-pill--ok">Das sind Sie</span>}
           {user.role === 'admin' ? (
             <span className="g-hint">sieht in der Verwaltung alle Hubs · Nummer {user.userId}</span>
           ) : (
@@ -455,6 +459,8 @@ export function AdminView({ api, now }: { api: GalleryApi; now: () => number }) 
   const [audit, setAudit] = useState<AuditEntry[]>();
   const [hubs, setHubs] = useState<AdminHub[]>();
   const [users, setUsers] = useState<AdminUser[]>();
+  /** Who is signed in, to mark him in the list of users. */
+  const [ownId, setOwnId] = useState<number>();
   const [error, setError] = useState<string>();
   const [notice, setNotice] = useState<string>();
   const [busy, setBusy] = useState(false);
@@ -479,13 +485,15 @@ export function AdminView({ api, now }: { api: GalleryApi; now: () => number }) 
       return;
     }
     try {
-      const [nextHubs, nextUsers] = await Promise.all([
+      const [nextHubs, nextUsers, me] = await Promise.all([
         api.adminHubs(),
         // Without the list (older backend) the rest of the view still works.
         api.adminUsers().catch(() => undefined),
+        api.me().catch(() => undefined),
       ]);
       setHubs(nextHubs);
       setUsers(nextUsers);
+      setOwnId(me?.userId);
       setError(undefined);
     } catch (e) {
       if (needsCode(e)) setElevated(false);
@@ -683,6 +691,7 @@ export function AdminView({ api, now }: { api: GalleryApi; now: () => number }) 
               {users && (
                 <UserList
                   users={users}
+                  ownId={ownId}
                   hubs={hubs}
                   busy={busy}
                   onHubs={(user, hubIds) =>
