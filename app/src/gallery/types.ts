@@ -155,6 +155,7 @@ export interface AuditEntry {
     | 'setUserHubs'
     | 'rotateUser'
     | 'revokeUser'
+    | 'deleteUser'
     | 'serviceEnabled'
     | 'serviceEnded'
     | 'serviceConnected'
@@ -162,6 +163,8 @@ export interface AuditEntry {
     | 'shareCreated'
     | 'shareRevoked';
   target?: number;
+  /** Name of a deleted user, who is no longer in the list. */
+  targetName?: string;
 }
 
 /** A camera a hub heard in its scans (#297, #298). */
@@ -409,6 +412,8 @@ export interface GalleryApi {
   rotateUser(userId: number): Promise<{ name: string; token: string }>;
   /** Admin only: locks a user out until he gets a new token (#259). */
   revokeUser(userId: number): Promise<void>;
+  /** Admin only: deletes a user or another admin for good, with his login (#552). */
+  deleteUser(userId: number): Promise<void>;
   /** Admin only: the newest audit entries (#259). */
   adminAudit(): Promise<AuditEntry[]>;
   /** Replaces the schedule set in the app; an empty object leaves it to the hub. */

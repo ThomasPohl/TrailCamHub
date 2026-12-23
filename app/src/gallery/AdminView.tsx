@@ -112,6 +112,7 @@ const AUDIT_TEXT: Record<AuditEntry['action'], string> = {
   setUserHubs: 'Hubs geändert',
   rotateUser: 'Neuer Link erstellt',
   revokeUser: 'Gesperrt',
+  deleteUser: 'Nutzer gelöscht',
   shareCreated: 'Link zum Teilen erstellt',
   shareRevoked: 'Link zum Teilen zurückgezogen',
 };
@@ -353,7 +354,35 @@ function NewUserForm({
 const setupLink = (token: string) =>
   `${window.location.origin}${window.location.pathname}#token=${token}`;
 
-type Confirm = { userId: number; name: string; action: 'rotate' | 'revoke' };
+type Confirm = {
+  userId: number;
+  name: string;
+  action: 'rotate' | 'revoke' | 'delete';
+  /** The user is an admin: his login goes as well. */
+  admin?: boolean;
+};
+
+const CONFIRM_BUTTON: Record<Confirm['action'], string> = {
+  rotate: 'Neuen Link erstellen',
+  revoke: 'Sperren',
+  delete: 'Endgültig löschen',
+};
+
+function confirmText({ name, action, admin }: Confirm): string {
+  if (action === 'rotate') {
+    return `Neuen Link für „${name}“ erstellen? Der alte Link funktioniert dann nicht mehr.`;
+  }
+  if (action === 'revoke') {
+    return `„${name}“ sperren? Der Link funktioniert dann nicht mehr, bis ein neuer erstellt wird.`;
+  }
+  return (
+    `„${name}“ endgültig löschen? Der Zugang und alle geteilten Links funktionieren dann nicht mehr. ` +
+    (admin
+      ? 'Auch die Anmeldung als Admin wird gelöscht, ebenso eine damit hergestellte Verbindung mit Claude. '
+      : '') +
+    'Aufnahmen und Hubs bleiben.'
+  );
+}
 
 /** "New link" and "Lock" for one ordinary user. */
 function UserActions({
@@ -450,6 +479,25 @@ function UserList({
               )}
             </>
           )}
+          {/* Never for oneself; without the own id (not loaded) for nobody. */}
+          {user.role !== 'service' && ownId !== undefined && user.userId !== ownId && (
+            <button
+              type="button"
+              className="g-btn g-btn--small g-btn--quiet g-btn--danger-text"
+              aria-label={`${user.name} löschen`}
+              disabled={busy}
+              onClick={() =>
+                onConfirm({
+                  userId: user.userId,
+                  name: user.name,
+                  action: 'delete',
+                  admin: user.role === 'admin',
+                })
+              }
+            >
+              Löschen
+            </button>
+          )}
         </li>
       ))}
     </ul>
@@ -461,6 +509,7 @@ export function AdminView({ api, now }: { api: GalleryApi; now: () => number }) 
   const [confirm, setConfirm] = useState<Confirm>();
   const [newLink, setNewLink] = useState<{ name: string; link: string; created: boolean }>();
   const newLinkBox = useRef<HTMLDivElement>(null);
+  const confirmBox = useRef<HTMLDivElement>(null);
   const [addingUser, setAddingUser] = useState(false);
   const [audit, setAudit] = useState<AuditEntry[]>();
   const [hubs, setHubs] = useState<AdminHub[]>();
@@ -483,6 +532,11 @@ export function AdminView({ api, now }: { api: GalleryApi; now: () => number }) 
   useEffect(() => {
     if (newLink) newLinkBox.current?.scrollIntoView?.({ block: 'center' });
   }, [newLink]);
+
+  // The question stands at the top as well, the list of users further down.
+  useEffect(() => {
+    if (confirm) confirmBox.current?.scrollIntoView?.({ block: 'center' });
+  }, [confirm]);
 
   const load = useCallback(async () => {
     if (!api.elevated()) {
@@ -534,8 +588,18 @@ export function AdminView({ api, now }: { api: GalleryApi; now: () => number }) 
         const result = await api.rotateUser(c.userId);
         setNewLink({ name: result.name, link: setupLink(result.token), created: false });
       }, `Neuer Link für „${c.name}“ erstellt.`);
-    } else {
+    } else if (c.action === 'revoke') {
       await act(() => api.revokeUser(c.userId), `„${c.name}“ ist gesperrt.`);
+    } else {
+      await act(async () => {
+        try {
+          await api.deleteUser(c.userId);
+        } catch (e) {
+          // The user may be locked by now: show the list as it is.
+          if (!needsCode(e)) await load();
+          throw e;
+        }
+      }, `„${c.name}“ ist gelöscht.`);
     }
   };
 
@@ -581,19 +645,15 @@ export function AdminView({ api, now }: { api: GalleryApi; now: () => number }) 
         </p>
       )}
       {confirm && (
-        <div className="g-confirm" role="alertdialog" aria-label="Bestätigen">
-          <p>
-            {confirm.action === 'rotate'
-              ? `Neuen Link für „${confirm.name}“ erstellen? Der alte Link funktioniert dann nicht mehr.`
-              : `„${confirm.name}“ sperren? Der Link funktioniert dann nicht mehr, bis ein neuer erstellt wird.`}
-          </p>
+        <div ref={confirmBox} className="g-confirm" role="alertdialog" aria-label="Bestätigen">
+          <p>{confirmText(confirm)}</p>
           <button
             type="button"
             className="g-btn g-btn--danger"
             disabled={busy}
             onClick={() => void runConfirmed()}
           >
-            {confirm.action === 'rotate' ? 'Neuen Link erstellen' : 'Sperren'}
+            {CONFIRM_BUTTON[confirm.action]}
           </button>
           <button
             type="button"
@@ -744,7 +804,8 @@ export function AdminView({ api, now }: { api: GalleryApi; now: () => number }) 
                   {audit.map((entry, i) => (
                     <li key={i}>
                       {clockTime(entry.at, t)} · {AUDIT_TEXT[entry.action]}
-                      {entry.target !== undefined && ` (${userName(entry.target)})`}
+                      {entry.target !== undefined &&
+                        ` (${entry.targetName ?? userName(entry.target)})`}
                     </li>
                   ))}
                 </ul>

@@ -347,6 +347,7 @@ export interface AuditEntry {
     | 'setUserHubs'
     | 'rotateUser'
     | 'revokeUser'
+    | 'deleteUser'
     | 'serviceEnabled'
     | 'serviceEnded'
     | 'serviceConnected'
@@ -355,6 +356,8 @@ export interface AuditEntry {
     | 'shareRevoked';
   /** User the action was about, if any. */
   target?: number;
+  /** Name of a deleted user, who can no longer be looked up. */
+  targetName?: string;
 }
 
 /**

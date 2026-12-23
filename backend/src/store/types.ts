@@ -109,6 +109,8 @@ export interface Store {
 
   putAppUser(user: AppUser): Promise<void>;
   getAppUser(userId: number): Promise<AppUser | undefined>;
+  /** Removes the user record only; hub links and share links are removed one by one. */
+  deleteAppUser(userId: number): Promise<void>;
   /** Every gallery user, sorted by name. A table scan: only for the admin view. */
   listAppUsers(): Promise<AppUser[]>;
 

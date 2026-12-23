@@ -196,6 +196,8 @@ const routes: Array<{ method: string; pattern: string; handler: Handler }> = [
   { method: 'POST', pattern: '/v1/admin/users/:userId/hubs', handler: setUserHubs },
   { method: 'POST', pattern: '/v1/admin/users/:userId/rotate', handler: rotateUser },
   { method: 'POST', pattern: '/v1/admin/users/:userId/revoke', handler: revokeUser },
+  // POST, not DELETE: the CORS of the function URL allows only GET and POST (#286).
+  { method: 'POST', pattern: '/v1/admin/users/:userId/delete', handler: deleteUser },
   { method: 'GET', pattern: '/v1/admin/audit', handler: listAudit },
   { method: 'GET', pattern: '/v1/admin/service', handler: serviceAccess },
   { method: 'POST', pattern: '/v1/admin/service', handler: enableService },
@@ -528,11 +530,17 @@ async function elevate(req: ApiRequest, _p: Record<string, string>, deps: Deps) 
   return json(200, { session: createAdminSession(user, now), expiresAt: now + ADMIN_SESSION_S });
 }
 
-/** The user an admin acts on; admin accounts are never changed through the API. */
-async function targetUser(params: Record<string, string>, deps: Deps): Promise<AppUser> {
+/** Any user by the id in the path, admins included. */
+async function anyUser(params: Record<string, string>, deps: Deps): Promise<AppUser> {
   const id = Number(params.userId);
   const target = Number.isSafeInteger(id) ? await deps.store.getAppUser(id) : undefined;
   if (!target) throw new HttpError(404, 'User not found');
+  return target;
+}
+
+/** The user an admin acts on; admin accounts can be deleted, but not changed, through the API. */
+async function targetUser(params: Record<string, string>, deps: Deps): Promise<AppUser> {
+  const target = await anyUser(params, deps);
   if (target.role === 'admin') throw new HttpError(403, 'Admin accounts are managed with add-user');
   return target;
 }
@@ -655,6 +663,51 @@ async function revokeUser(req: ApiRequest, params: Record<string, string>, deps:
     target: target.userId,
   });
   return json(200, { userId: target.userId, name: target.name });
+}
+
+/**
+ * Deletes a user for good, an admin as well: his login in Cognito, his share
+ * links, his hub links and his record. Recordings and hubs stay. Nobody can
+ * delete himself, so there is always an admin left.
+ *
+ * The user is locked out first and his record goes last. If a step fails, he
+ * is still in the list, locked, and deleting him again finishes the job.
+ */
+async function deleteUser(req: ApiRequest, params: Record<string, string>, deps: Deps) {
+  const admin = await authUser(req, deps);
+  requireAdmin(admin);
+  const target = await anyUser(params, deps);
+  // 409, not 403: the gallery takes a 403 as "sign in again".
+  if (target.userId === admin.userId) throw new HttpError(409, 'You cannot delete yourself');
+  if (target.role === 'service') throw new HttpError(409, 'This access is ended, not deleted');
+
+  const { userId, name } = target;
+  await deps.store.putAppUser({ ...target, tokenHash: '' });
+  try {
+    await deps.adminSignIn?.deleteLogin(String(userId));
+  } catch (error) {
+    console.error('Deleting the Cognito login failed', error);
+    await deps.store.addAudit({
+      at: deps.now(),
+      actor: admin.userId,
+      action: 'revokeUser',
+      target: userId,
+    });
+    throw new HttpError(502, 'The login could not be deleted; the user is locked');
+  }
+  for (const share of await deps.store.listUserShares(userId)) await deps.store.deleteShare(share);
+  for (const hubId of await deps.store.listUserHubIds(userId)) {
+    await deps.store.unlinkUser(userId, hubId);
+  }
+  await deps.store.deleteAppUser(userId);
+  await deps.store.addAudit({
+    at: deps.now(),
+    actor: admin.userId,
+    action: 'deleteUser',
+    target: userId,
+    targetName: name,
+  });
+  return json(200, { userId, name });
 }
 
 /** The access for Claude never gets a token or a link; it is switched on and off instead. */

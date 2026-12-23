@@ -198,6 +198,13 @@ Resources:
                 Action: cognito-idp:ListUserPoolClients
                 Resource: !GetAtt AdminUserPool.Arn
               - !Ref AWS::NoValue
+            # Deleting an admin in the gallery deletes his login too (#552).
+            - !If
+              - AdminSignInEnabled
+              - Effect: Allow
+                Action: cognito-idp:AdminDeleteUser
+                Resource: !GetAtt AdminUserPool.Arn
+              - !Ref AWS::NoValue
       FunctionUrlConfig:
         AuthType: NONE
         Cors:

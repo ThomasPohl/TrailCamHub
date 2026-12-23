@@ -180,6 +180,10 @@ export class MemoryStore implements Store {
     return user && { ...user };
   }
 
+  async deleteAppUser(userId: number): Promise<void> {
+    this.appUsers.delete(userId);
+  }
+
   async listAppUsers(): Promise<AppUser[]> {
     return [...this.appUsers.values()]
       .map((user) => ({ ...user }))

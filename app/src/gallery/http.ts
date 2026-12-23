@@ -609,6 +609,10 @@ export class HttpGalleryApi implements GalleryApi {
     await this.request('POST', `/v1/admin/users/${userId}/revoke`, {});
   }
 
+  async deleteUser(userId: number): Promise<void> {
+    await this.request('POST', `/v1/admin/users/${userId}/delete`, {});
+  }
+
   adminAudit(): Promise<AuditEntry[]> {
     return this.request<AuditEntry[]>('GET', '/v1/admin/audit');
   }

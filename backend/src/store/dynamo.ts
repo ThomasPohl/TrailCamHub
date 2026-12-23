@@ -320,6 +320,12 @@ export class DynamoStore implements Store {
     return this.getItem<AppUser>(userPk(userId), 'APP');
   }
 
+  async deleteAppUser(userId: number): Promise<void> {
+    await this.db.send(
+      new DeleteCommand({ TableName: this.table, Key: { PK: userPk(userId), SK: 'APP' } }),
+    );
+  }
+
   async listAppUsers(): Promise<AppUser[]> {
     const input: ScanCommandInput = {
       TableName: this.table,
