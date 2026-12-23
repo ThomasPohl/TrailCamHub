@@ -123,7 +123,7 @@ the audit log; changes made by the admin still are.
 Switch it on:
 
 1. Run the `deploy` command of the bootstrap stack again (see
-   [Deployment](#deployment)): the execution role needs the Cognito permissions.
+   [One-time AWS setup](#one-time-aws-setup)): the execution role needs the Cognito permissions.
 2. Set the repository variable `TRAILCAMHUB_ADMIN_SIGN_IN` to `true` and run the
    **Backend** workflow on `main`.
 3. Create the login of the admin. His number stands in the admin view behind his
@@ -135,6 +135,9 @@ Switch it on:
 
    Cognito mails a temporary password (valid for 7 days). The first login asks
    for a new one and shows the QR code for the authenticator app.
+
+With step 2 the gallery stops asking for the TOTP code, so the admin view opens
+again only after step 3.
 
 Lost authenticator: delete the login (`aws cognito-idp admin-delete-user
 --user-pool-id <AdminUserPoolId output> --username <adminId>`) and repeat step 3.
