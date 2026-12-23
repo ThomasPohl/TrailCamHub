@@ -205,7 +205,7 @@ describe('HttpGalleryApi', () => {
       'POST https://api/v1/cameras/CAM1/commands': {},
     });
     const api = new HttpGalleryApi('https://api', 't', fn);
-    expect(await api.me()).toEqual({ name: 'Thomas', admin: true });
+    expect(await api.me()).toEqual({ userId: 1, name: 'Thomas', admin: true });
     expect((await api.adminHubs()).map((h) => h.hubId)).toEqual(['h1']);
     await api.setSchedule('h1', { checkinIntervalS: 3600 });
     expect(JSON.parse(String(calls[2]?.init?.body))).toEqual({

@@ -328,7 +328,11 @@ export class DemoGalleryApi implements GalleryApi {
   }
 
   async me(): Promise<Me> {
-    return { name: this.admin ? 'Admin (Vorführung)' : 'Vorführung', admin: this.admin };
+    return {
+      userId: this.admin ? 1_000_000_000_000_002 : 1_000_000_000_000_001,
+      name: this.admin ? 'Admin (Vorführung)' : 'Vorführung',
+      admin: this.admin,
+    };
   }
 
   async latestFirmware(): Promise<string | undefined> {

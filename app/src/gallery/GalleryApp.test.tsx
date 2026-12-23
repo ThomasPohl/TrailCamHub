@@ -261,6 +261,9 @@ describe('GalleryApp', () => {
     );
     fireEvent.click(await screen.findByRole('button', { name: 'Verwaltung (2)' }));
     const list = await screen.findByRole('list', { name: 'Alle Nutzer' });
+    // The admin finds himself in the list, and only himself.
+    expect(within(list).getAllByText('Das sind Sie')).toHaveLength(1);
+    expect(within(list).getByText('Das sind Sie').closest('li')).toHaveTextContent('Admin (Admin)');
     // The admin account has no checkboxes.
     expect(within(list).getAllByRole('checkbox')).toHaveLength(1);
     const hubs = within(list).getByRole('group', { name: 'Hubs für Anwender' });
