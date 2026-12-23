@@ -1856,6 +1856,30 @@ body {
   min-width: 0;
 }
 
+.g-newuser {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  max-width: 32rem;
+}
+
+.g-newuser > label,
+.g-newuser fieldset,
+.g-newuser .g-hint {
+  flex: 1 1 100%;
+  margin: 0;
+}
+
+.g-newuser fieldset {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 8px 12px;
+  border: 1px solid var(--g-border);
+  border-radius: 8px;
+}
+
 .g-users {
   margin: 0;
   padding: 0;

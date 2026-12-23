@@ -125,6 +125,7 @@ export interface AuditEntry {
     | 'elevate'
     | 'elevateFailed'
     | 'elevateLocked'
+    | 'createUser'
     | 'rotateUser'
     | 'revokeUser'
     | 'shareCreated'
@@ -350,6 +351,11 @@ export interface GalleryApi {
    * locked, 403 no second factor).
    */
   elevate(code: string): Promise<void>;
+  /** Admin only: a new ordinary user who sees these hubs; the token is shown once. */
+  createUser(
+    name: string,
+    hubIds: string[],
+  ): Promise<{ userId: number; name: string; token: string }>;
   /** Admin only: new token for a user; the old link stops working (#259). */
   rotateUser(userId: number): Promise<{ name: string; token: string }>;
   /** Admin only: locks a user out until he gets a new token (#259). */

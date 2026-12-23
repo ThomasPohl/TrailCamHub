@@ -54,6 +54,8 @@ npm run add-user -- --name "Opa" --hub garden-hub
 - `add-user` prints a **set-up link** for the gallery. Open it once on the
   user's laptop; the gallery remembers the sign-in. There is no
   self-registration; `--admin` makes an administrator who sees all hubs.
+  The administrator can create further ordinary users in the gallery
+  (*Verwaltung* → *Nutzer anlegen*).
 
 Back in the web installer (*Device setup*) enter the **API URL** and the **hub
 key** and save.

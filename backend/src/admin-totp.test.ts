@@ -221,6 +221,54 @@ describe('rotating and revoking users by the admin (#259)', () => {
     expect(unknown.statusCode).toBe(404);
   });
 
+  it('creates a user with a working link, only on the chosen hubs', async () => {
+    const w = await adminWorld();
+    const { session } = await w.elevate();
+    const res = await w.call(`Admin ${session}`, 'POST', '/v1/admin/users', {
+      name: '  Oma ',
+      hubIds: [HUB_ID, HUB_ID],
+    });
+    expect(res.statusCode).toBe(201);
+    const created = body<{ userId: number; name: string; token: string }>(res);
+    expect(created.name).toBe('Oma');
+    const me = await w.call(`Bearer ${created.token}`, 'GET', '/v1/me');
+    expect(body<{ role: string; hubs: Array<{ hubId: string }> }>(me)).toMatchObject({
+      role: 'user',
+      hubs: [{ hubId: HUB_ID }],
+    });
+    const log = body<Array<{ action: string; target?: number }>>(
+      await w.call(`Admin ${session}`, 'GET', '/v1/admin/audit'),
+    );
+    expect(log).toContainEqual(
+      expect.objectContaining({ action: 'createUser', target: created.userId }),
+    );
+  });
+
+  it('creates users only with an admin session', async () => {
+    const w = await adminWorld();
+    const data = { name: 'Oma', hubIds: [HUB_ID] };
+    const before = await w.store.listHubUserIds(HUB_ID);
+    for (const auth of [`Bearer ${w.admin.token}`, `Bearer ${w.user.token}`]) {
+      expect((await w.call(auth, 'POST', '/v1/admin/users', data)).statusCode).toBe(403);
+    }
+    expect(await w.store.listHubUserIds(HUB_ID)).toEqual(before);
+  });
+
+  it('refuses a new admin, a bad name and missing or unknown hubs', async () => {
+    const w = await adminWorld();
+    const { session } = await w.elevate();
+    const before = await w.store.listHubUserIds(HUB_ID);
+    const status = async (data: unknown) =>
+      (await w.call(`Admin ${session}`, 'POST', '/v1/admin/users', data)).statusCode;
+    expect(await status({ name: 'Eve', hubIds: [HUB_ID], role: 'admin' })).toBe(403);
+    expect(await status({ name: ' ', hubIds: [HUB_ID] })).toBe(400);
+    expect(await status({ name: 'x'.repeat(41), hubIds: [HUB_ID] })).toBe(400);
+    expect(await status({ name: 'Oma' })).toBe(400);
+    expect(await status({ name: 'Oma', hubIds: [] })).toBe(400);
+    expect(await status({ name: 'Oma', hubIds: [HUB_ID, 'no-such-hub'] })).toBe(400);
+    expect(await w.store.listHubUserIds(HUB_ID)).toEqual(before);
+  });
+
   it('writes an audit log, newest first, visible only with a session', async () => {
     const w = await adminWorld();
     await w.elevate('000000');

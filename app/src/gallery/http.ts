@@ -532,6 +532,13 @@ export class HttpGalleryApi implements GalleryApi {
     this.saveSession();
   }
 
+  createUser(
+    name: string,
+    hubIds: string[],
+  ): Promise<{ userId: number; name: string; token: string }> {
+    return this.request('POST', '/v1/admin/users', { name, hubIds });
+  }
+
   rotateUser(userId: number): Promise<{ name: string; token: string }> {
     return this.request('POST', `/v1/admin/users/${userId}/rotate`, {});
   }
