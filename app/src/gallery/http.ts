@@ -6,6 +6,7 @@ import { cameraFile, videoFileName } from './text';
 import type { ScheduleConfig } from '../api/types';
 import type {
   AdminHub,
+  AdminUser,
   AuditEntry,
   Fault,
   GalleryApi,
@@ -530,6 +531,14 @@ export class HttpGalleryApi implements GalleryApi {
     );
     this.session = { value: result.session, expiresAt: result.expiresAt };
     this.saveSession();
+  }
+
+  adminUsers(): Promise<AdminUser[]> {
+    return this.request<AdminUser[]>('GET', '/v1/admin/users');
+  }
+
+  async setUserHubs(userId: number, hubIds: string[]): Promise<void> {
+    await this.request('POST', `/v1/admin/users/${userId}/hubs`, { hubIds });
   }
 
   createUser(

@@ -41,6 +41,8 @@ Everything is defined in [`template.yaml`](template.yaml) (AWS SAM).
 | GET    | `/v1/admin/hubs`                               | app user, admin        | Every hub: state, cameras, users, faults                             |
 | GET    | `/v1/admin/hubs/{hubId}/history`               | app user, admin        | Battery/SD samples of 30 days (#76)                                  |
 | POST   | `/v1/admin/elevate`                            | app user, admin        | TOTP code → admin session, 15 min (#259)                             |
+| GET    | `/v1/admin/users`                              | admin session          | Every gallery user with his hubs (#552)                              |
+| POST   | `/v1/admin/users/{id}/hubs`                    | admin session          | Replaces the hubs of an ordinary user (#552)                         |
 | POST   | `/v1/admin/users`                              | admin session          | Creates an ordinary user, token returned once                        |
 | POST   | `/v1/admin/users/{id}/rotate`                  | admin session          | New token of a user, returned once (#259)                            |
 | POST   | `/v1/admin/users/{id}/revoke`                  | admin session          | Locks a user out until a new token (#259)                            |

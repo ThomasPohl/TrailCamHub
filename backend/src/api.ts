@@ -172,7 +172,9 @@ const routes: Array<{ method: string; pattern: string; handler: Handler }> = [
   { method: 'GET', pattern: '/v1/admin/hubs/:hubId/usage', handler: adminUsage },
   { method: 'POST', pattern: '/v1/admin/hubs/:hubId/data-budget', handler: setDataBudget },
   { method: 'POST', pattern: '/v1/admin/elevate', handler: elevate },
+  { method: 'GET', pattern: '/v1/admin/users', handler: listUsers },
   { method: 'POST', pattern: '/v1/admin/users', handler: createUser },
+  { method: 'POST', pattern: '/v1/admin/users/:userId/hubs', handler: setUserHubs },
   { method: 'POST', pattern: '/v1/admin/users/:userId/rotate', handler: rotateUser },
   { method: 'POST', pattern: '/v1/admin/users/:userId/revoke', handler: revokeUser },
   { method: 'GET', pattern: '/v1/admin/audit', handler: listAudit },
@@ -510,6 +512,56 @@ async function createUser(req: ApiRequest, _p: Record<string, string>, deps: Dep
     target: result.userId,
   });
   return json(201, { userId: result.userId, name, token: result.token });
+}
+
+/** Every gallery user with his hubs, also those without any. Never tokens or secrets. */
+async function listUsers(req: ApiRequest, _p: Record<string, string>, deps: Deps) {
+  requireAdmin(await authUser(req, deps));
+  const users = await deps.store.listAppUsers();
+  return json(
+    200,
+    await Promise.all(
+      users.map(async (user) => ({
+        userId: user.userId,
+        name: user.name,
+        role: user.role,
+        locked: !user.tokenHash,
+        hubIds: await deps.store.listUserHubIds(user.userId),
+      })),
+    ),
+  );
+}
+
+/** Replaces the hubs a user sees (#552). An empty list is allowed: he sees nothing. */
+async function setUserHubs(req: ApiRequest, params: Record<string, string>, deps: Deps) {
+  const admin = await authUser(req, deps);
+  requireAdmin(admin);
+  const target = await targetUser(params, deps);
+  const { hubIds } = parseJsonBody<{ hubIds?: unknown }>(req);
+  if (!Array.isArray(hubIds) || !hubIds.every((h): h is string => typeof h === 'string')) {
+    throw new HttpError(400, 'hubIds must be a list of hub ids');
+  }
+  const wanted = new Set(hubIds);
+  const current = new Set(await deps.store.listUserHubIds(target.userId));
+  const added = [...wanted].filter((h) => !current.has(h));
+  const removed = [...current].filter((h) => !wanted.has(h));
+  // Check everything before the first write.
+  for (const hubId of added) {
+    if (!ID_PATTERN.test(hubId) || !(await deps.store.getHub(hubId))) {
+      throw new HttpError(400, 'Unknown hub');
+    }
+  }
+  for (const hubId of removed) await deps.store.unlinkUser(target.userId, hubId);
+  for (const hubId of added) await deps.store.linkUser(target.userId, hubId);
+  if (added.length > 0 || removed.length > 0) {
+    await deps.store.addAudit({
+      at: deps.now(),
+      actor: admin.userId,
+      action: 'setUserHubs',
+      target: target.userId,
+    });
+  }
+  return json(200, { userId: target.userId, hubIds: [...wanted].sort() });
 }
 
 /** New token for a user; the old link stops working. The token is returned once. */

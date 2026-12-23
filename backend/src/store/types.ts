@@ -100,12 +100,16 @@ export interface Store {
 
   /** Links both ways: the user sees the hub, the hub knows its users. */
   linkUser(userId: number, hubId: string): Promise<void>;
+  /** Takes a hub from a user, both ways; nothing happens without a link. */
+  unlinkUser(userId: number, hubId: string): Promise<void>;
   listUserHubIds(userId: number): Promise<string[]>;
   isLinked(userId: number, hubId: string): Promise<boolean>;
   listHubUserIds(hubId: string): Promise<number[]>;
 
   putAppUser(user: AppUser): Promise<void>;
   getAppUser(userId: number): Promise<AppUser | undefined>;
+  /** Every gallery user, sorted by name. A table scan: only for the admin view. */
+  listAppUsers(): Promise<AppUser[]>;
 
   /** Appends to the admin audit log (#259). */
   addAudit(entry: AuditEntry): Promise<void>;

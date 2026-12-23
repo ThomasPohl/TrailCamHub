@@ -275,6 +275,21 @@ export class DynamoStore implements Store {
     );
   }
 
+  async unlinkUser(userId: number, hubId: string): Promise<void> {
+    await this.db.send(
+      new TransactWriteCommand({
+        TransactItems: [
+          {
+            Delete: { TableName: this.table, Key: { PK: userPk(userId), SK: `HUB#${hubId}` } },
+          },
+          {
+            Delete: { TableName: this.table, Key: { PK: hubPk(hubId), SK: `USER#${userId}` } },
+          },
+        ],
+      }),
+    );
+  }
+
   async listUserHubIds(userId: number): Promise<string[]> {
     const items = await this.queryPrefix(userPk(userId), 'HUB#');
     return items.map((item) => String(item.hubId));
@@ -300,6 +315,22 @@ export class DynamoStore implements Store {
 
   async getAppUser(userId: number): Promise<AppUser | undefined> {
     return this.getItem<AppUser>(userPk(userId), 'APP');
+  }
+
+  async listAppUsers(): Promise<AppUser[]> {
+    const input: ScanCommandInput = {
+      TableName: this.table,
+      FilterExpression: 'SK = :app AND begins_with(PK, :user)',
+      ExpressionAttributeValues: { ':app': 'APP', ':user': 'USER#' },
+    };
+    const users: AppUser[] = [];
+    let start: ScanCommandInput['ExclusiveStartKey'];
+    do {
+      const page = await this.db.send(new ScanCommand({ ...input, ExclusiveStartKey: start }));
+      for (const item of page.Items ?? []) users.push(item as AppUser);
+      start = page.LastEvaluatedKey;
+    } while (start);
+    return users.sort((a, b) => a.name.localeCompare(b.name));
   }
 
   // ---- Share links (#444) --------------------------------------------------

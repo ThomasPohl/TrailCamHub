@@ -269,6 +269,66 @@ describe('rotating and revoking users by the admin (#259)', () => {
     expect(await w.store.listHubUserIds(HUB_ID)).toEqual(before);
   });
 
+  it('lists every user with his hubs, without secrets', async () => {
+    const w = await adminWorld();
+    const { session } = await w.elevate();
+    const res = await w.call(`Admin ${session}`, 'GET', '/v1/admin/users');
+    expect(res.statusCode).toBe(200);
+    expect(res.body).not.toMatch(/tokenHash|totp/i);
+    const users = body<Array<{ userId: number }>>(res);
+    expect(users.find((u) => u.userId === w.user.userId)).toEqual({
+      userId: w.user.userId,
+      name: 'Opa',
+      role: 'user',
+      locked: false,
+      hubIds: [HUB_ID],
+    });
+    const asUser = await w.call(`Bearer ${w.user.token}`, 'GET', '/v1/admin/users');
+    expect(asUser.statusCode).toBe(403);
+  });
+
+  it('changes the hubs of a user; a removed hub is gone at once', async () => {
+    const w = await adminWorld();
+    const { session } = await w.elevate();
+    const path = `/v1/admin/users/${w.user.userId}/hubs`;
+    const set = (hubIds: unknown) => w.call(`Admin ${session}`, 'POST', path, { hubIds });
+    const seen = async () =>
+      body<{ hubs: Array<{ hubId: string }> }>(
+        await w.call(`Bearer ${w.user.token}`, 'GET', '/v1/me'),
+      ).hubs.map((h) => h.hubId);
+
+    expect((await set(['other-hub'])).statusCode).toBe(200);
+    expect(await seen()).toEqual(['other-hub']);
+    expect(await w.store.listHubUserIds(HUB_ID)).not.toContain(w.user.userId);
+    expect((await set([])).statusCode).toBe(200);
+    expect(await seen()).toEqual([]);
+
+    // One unknown hub: nothing changes, not even the known one.
+    expect((await set([HUB_ID, 'no-such-hub'])).statusCode).toBe(400);
+    expect((await set('garden-hub')).statusCode).toBe(400);
+    expect(await seen()).toEqual([]);
+
+    // No change, no audit entry.
+    await set([]);
+    const log = body<Array<{ action: string }>>(
+      await w.call(`Admin ${session}`, 'GET', '/v1/admin/audit'),
+    );
+    expect(log.filter((e) => e.action === 'setUserHubs')).toHaveLength(2);
+  });
+
+  it('changes hubs only with an admin session, never for admins', async () => {
+    const w = await adminWorld();
+    const data = { hubIds: ['other-hub'] };
+    const path = `/v1/admin/users/${w.user.userId}/hubs`;
+    for (const auth of [`Bearer ${w.admin.token}`, `Bearer ${w.user.token}`]) {
+      expect((await w.call(auth, 'POST', path, data)).statusCode).toBe(403);
+    }
+    const { session } = await w.elevate();
+    const adminPath = `/v1/admin/users/${w.admin.userId}/hubs`;
+    expect((await w.call(`Admin ${session}`, 'POST', adminPath, data)).statusCode).toBe(403);
+    expect(await w.store.listUserHubIds(w.user.userId)).toEqual([HUB_ID]);
+  });
+
   it('writes an audit log, newest first, visible only with a session', async () => {
     const w = await adminWorld();
     await w.elevate('000000');

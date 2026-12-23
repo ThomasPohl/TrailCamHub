@@ -249,6 +249,31 @@ describe('GalleryApp', () => {
     expect(within(page).getByRole('list', { name: 'Nutzer Garten' })).toHaveTextContent('Oma');
   });
 
+  it('lets the admin choose the hubs of a user', async () => {
+    const api = new DemoGalleryApi(() => 1_000_000, 20, true);
+    render(
+      <GalleryApp
+        api={api}
+        folder={fakeFolder({ kind: 'none' })}
+        now={() => 1_000_000}
+        pollMs={0}
+      />,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Verwaltung (2)' }));
+    const list = await screen.findByRole('list', { name: 'Alle Nutzer' });
+    // The admin account has no checkboxes.
+    expect(within(list).getAllByRole('checkbox')).toHaveLength(1);
+    const hubs = within(list).getByRole('group', { name: 'Hubs für Anwender' });
+    expect(within(hubs).getByRole('checkbox', { name: 'Garten' })).toBeChecked();
+    fireEvent.click(within(hubs).getByRole('checkbox', { name: 'Garten' }));
+    expect(await screen.findByText('Hubs für „Anwender“ geändert.')).toBeInTheDocument();
+    // The user stays in the list without a hub, so he can get one again.
+    await waitFor(() =>
+      expect(within(hubs).getByRole('checkbox', { name: 'Garten' })).not.toBeChecked(),
+    );
+    expect((await api.adminUsers())[0]?.hubIds).toEqual([]);
+  });
+
   it('offers the admin view only to the admin', async () => {
     const user = new DemoGalleryApi(() => 1_000_000, 20);
     const { unmount } = render(
