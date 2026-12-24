@@ -181,7 +181,7 @@ describe('GalleryApp', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Verwaltung' }));
     const field = await screen.findByLabelText('Code aus der Authenticator-App');
     // The field has the focus on arrival, and the sixth digit sends the code.
-    expect(field).toHaveFocus();
+    await waitFor(() => expect(field).toHaveFocus());
     fireEvent.change(field, { target: { value: '000000' } });
     expect(await screen.findByRole('alert')).toHaveTextContent('Der Code stimmt nicht');
     await waitFor(() =>
