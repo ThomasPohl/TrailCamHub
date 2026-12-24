@@ -47,6 +47,7 @@ Everything is defined in [`template.yaml`](template.yaml) (AWS SAM).
 | POST   | `/v1/admin/users`                              | admin session          | Creates an ordinary user, token returned once                        |
 | POST   | `/v1/admin/users/{id}/rotate`                  | admin session          | New token of a user, returned once (#259)                            |
 | POST   | `/v1/admin/users/{id}/revoke`                  | admin session          | Locks a user out until a new token (#259)                            |
+| POST   | `/v1/admin/users/{id}/delete`                  | admin session          | Deletes a user or another admin for good, never oneself (#552)       |
 | GET    | `/v1/admin/audit`                              | admin session          | Last 50 audit entries (#259)                                         |
 | GET    | `/v1/admin/service`                            | admin session          | The access for Claude: state, address, client id, connections (#552) |
 | POST   | `/v1/admin/service`                            | admin session          | Switches it on for `hubIds`                                          |
@@ -110,7 +111,16 @@ admin can create (`POST /v1/admin/users {"name": "Opa", "hubIds":
 /v1/admin/users/{id}/rotate`, new token returned once)
 or revoke (`…/revoke`) ordinary users, and read the audit log (`GET
 /v1/admin/audit`, last 50 entries of 90 days). Admin accounts are never created or changed
-through the API, only with `add-user`.
+through the API, only with `add-user`; deleting them is possible.
+
+**Deleting a user** (`POST /v1/admin/users/{id}/delete`, #552) works for
+ordinary users and for other admins; an admin cannot delete himself (409), so
+one always remains. It removes the login in Cognito (if there is a user pool),
+the share links, the hub links and the user record with the mail address.
+Recordings and hubs stay. The audit log keeps the name for its 90 days. A
+connection of Claude that the deleted admin made stops working. The user is
+locked out first and the record goes last: if Cognito fails (502), the user
+stays in the list as locked and can be deleted again.
 
 **Admin sign-in with Cognito** (#552, optional): with the stack parameter
 `AdminSignIn=true` the stack gets a Cognito user pool that holds **only the

@@ -29,6 +29,7 @@ async function world() {
   w.deps.adminSignIn = {
     config: { domain: 'login.test', clientId: 'gallery' },
     verify: async (token) => (token === 'ADMIN' ? String(admin.userId) : undefined),
+    deleteLogin: async () => undefined,
   };
   const tokens = new Map<string, ConnectorToken>([
     [

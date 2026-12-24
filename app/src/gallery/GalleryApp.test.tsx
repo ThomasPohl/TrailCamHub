@@ -277,6 +277,43 @@ describe('GalleryApp', () => {
     expect((await api.adminUsers())[0]?.hubIds).toEqual([]);
   });
 
+  it('deletes a user and another admin after a question, but never oneself (#552)', async () => {
+    const api = new DemoGalleryApi(() => 1_000_000, 20, true);
+    const listed = await api.adminUsers();
+    vi.spyOn(api, 'adminUsers').mockResolvedValue([
+      ...listed,
+      { userId: 1_000_000_000_000_009, name: 'Eva', role: 'admin', locked: false, hubIds: [] },
+    ]);
+    const remove = vi.spyOn(api, 'deleteUser');
+    render(
+      <GalleryApp
+        api={api}
+        folder={fakeFolder({ kind: 'none' })}
+        now={() => 1_000_000}
+        pollMs={0}
+      />,
+    );
+    fireEvent.click(await screen.findByRole('button', { name: 'Verwaltung (2)' }));
+    const list = await screen.findByRole('list', { name: 'Alle Nutzer' });
+    expect(within(list).queryByRole('button', { name: 'Admin löschen' })).not.toBeInTheDocument();
+
+    fireEvent.click(within(list).getByRole('button', { name: 'Eva löschen' }));
+    let dialog = await screen.findByRole('alertdialog', { name: 'Bestätigen' });
+    expect(dialog).toHaveTextContent('Auch die Anmeldung als Admin wird gelöscht');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Abbrechen' }));
+    expect(remove).not.toHaveBeenCalled();
+
+    vi.mocked(api.adminUsers).mockRestore();
+    fireEvent.click(within(list).getByRole('button', { name: 'Anwender löschen' }));
+    dialog = await screen.findByRole('alertdialog', { name: 'Bestätigen' });
+    expect(dialog).not.toHaveTextContent('Anmeldung als Admin');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Endgültig löschen' }));
+    expect(await screen.findByText('„Anwender“ ist gelöscht.')).toBeInTheDocument();
+    expect(remove).toHaveBeenCalledWith(1_000_000_000_000_001);
+    expect((await api.adminUsers()).map((u) => u.name)).toEqual(['Admin']);
+    await expect(api.deleteUser(1_000_000_000_000_002)).rejects.toThrow();
+  });
+
   it('switches the access for Claude on and off', async () => {
     const api = new DemoGalleryApi(() => 1_000_000, 20, true);
     render(

@@ -1,3 +1,8 @@
+import {
+  AdminDeleteUserCommand,
+  CognitoIdentityProviderClient,
+  UserNotFoundException,
+} from '@aws-sdk/client-cognito-identity-provider';
 import { CognitoJwtVerifier } from 'aws-jwt-verify';
 
 /**
@@ -14,12 +19,16 @@ export interface AdminSignIn {
   config: { domain: string; clientId: string };
   /** The user name in a valid access token of the gallery's client, else undefined. */
   verify(accessToken: string): Promise<string | undefined>;
+  /** Deletes the login with all its sessions; nothing happens if there is none. */
+  deleteLogin(username: string): Promise<void>;
 }
 
 export function cognitoAdminSignIn(
   userPoolId: string,
   clientId: string,
   domain: string,
+  /** For tests; otherwise created at the first delete. */
+  client?: Pick<CognitoIdentityProviderClient, 'send'>,
 ): AdminSignIn {
   // Checks signature, issuer, expiry, token use and client id. The keys of the
   // user pool are fetched once and kept while the function is warm.
@@ -33,6 +42,17 @@ export function cognitoAdminSignIn(
         // The name of the error is enough; never log the token.
         console.warn('Cognito token refused:', error instanceof Error ? error.name : 'unknown');
         return undefined;
+      }
+    },
+    async deleteLogin(username) {
+      client ??= new CognitoIdentityProviderClient({});
+      try {
+        await client.send(
+          new AdminDeleteUserCommand({ UserPoolId: userPoolId, Username: username }),
+        );
+      } catch (error) {
+        // Ordinary users have no login, and a repeated delete finds none any more.
+        if (!(error instanceof UserNotFoundException)) throw error;
       }
     },
   };

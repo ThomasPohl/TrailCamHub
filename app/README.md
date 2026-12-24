@@ -79,7 +79,9 @@ can **create** an ordinary user ("Nutzer anlegen": name and hubs); the set-up
 link is shown once. The list of all users there has a checkbox per hub: it
 decides which hubs an ordinary user sees and takes effect at once (#552). In the user list of each
 hub the admin can create a **new link** for an ordinary user (the old one
-stops working; the new link is shown once) or **lock** the user out. Admin
+stops working; the new link is shown once) or **lock** the user out. The list
+of all users also has **delete** ("Löschen"), for ordinary users and for other
+admins, but never for oneself; it removes the login in Cognito as well. Admin
 accounts are created and changed only with `npm run add-user` in `backend/`. A log at the
 bottom lists the last logins and changes. `?demo=admin-code` shows the code
 prompt in the demo (code `123456`).

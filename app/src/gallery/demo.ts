@@ -340,6 +340,8 @@ export class DemoGalleryApi implements GalleryApi {
     return 'v0.1.14';
   }
 
+  private nextUserId = 1_000_000_000_000_003;
+
   /** Changes last until the reload. */
   private users: AdminUser[] = [
     {
@@ -427,7 +429,7 @@ export class DemoGalleryApi implements GalleryApi {
   ): Promise<{ userId: number; name: string; token: string }> {
     this.requireSession();
     if (hubIds.length === 0) throw new ApiError(400, 'hubIds must name at least one hub');
-    const userId = 1_000_000_000_000_001 + this.users.length;
+    const userId = this.nextUserId++;
     this.users.push({ userId, name, role: 'user', locked: false, hubIds });
     return { userId, name, token: `${userId}.${'demo'.repeat(11)}` };
   }
@@ -441,6 +443,14 @@ export class DemoGalleryApi implements GalleryApi {
   async revokeUser(userId: number): Promise<void> {
     this.requireSession();
     this.changeUser(userId, { locked: true });
+  }
+
+  async deleteUser(userId: number): Promise<void> {
+    this.requireSession();
+    if (userId === (await this.me()).userId) {
+      throw new ApiError(409, 'You cannot delete yourself');
+    }
+    this.users = this.users.filter((u) => u.userId !== userId);
   }
 
   async adminAudit(): Promise<AuditEntry[]> {
