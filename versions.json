@@ -1,0 +1,780 @@
+{
+  "builds": [
+    {
+      "id": "20261224-113525-422c478",
+      "date": "2026-12-24T11:35:25Z",
+      "commit": "422c478",
+      "branch": "main",
+      "message": "Merge pull request #559 from ThomasPohl/feature/gallery-place-in-url",
+      "boards": {
+        "esp32s3": {
+          "dev": "builds/20261224-113525-422c478/esp32s3/manifest-dev.json",
+          "release": "builds/20261224-113525-422c478/esp32s3/manifest-release.json",
+          "devBin": "builds/20261224-113525-422c478/esp32s3/trailcamhub-esp32s3-dev.bin",
+          "releaseBin": "builds/20261224-113525-422c478/esp32s3/trailcamhub-esp32s3-release.bin"
+        },
+        "tdongle-s3": {
+          "dev": "builds/20261224-113525-422c478/tdongle-s3/manifest-dev.json",
+          "release": "builds/20261224-113525-422c478/tdongle-s3/manifest-release.json",
+          "devBin": "builds/20261224-113525-422c478/tdongle-s3/trailcamhub-tdongle-s3-dev.bin",
+          "releaseBin": "builds/20261224-113525-422c478/tdongle-s3/trailcamhub-tdongle-s3-release.bin"
+        },
+        "tdongle-c5": {
+          "dev": "builds/20261224-113525-422c478/tdongle-c5/manifest-dev.json",
+          "release": "builds/20261224-113525-422c478/tdongle-c5/manifest-release.json",
+          "devBin": "builds/20261224-113525-422c478/tdongle-c5/trailcamhub-tdongle-c5-dev.bin",
+          "releaseBin": "builds/20261224-113525-422c478/tdongle-c5/trailcamhub-tdongle-c5-release.bin"
+        },
+        "esp32p4": {
+          "dev": "builds/20261224-113525-422c478/esp32p4/manifest-dev.json",
+          "release": "builds/20261224-113525-422c478/esp32p4/manifest-release.json",
+          "devBin": "builds/20261224-113525-422c478/esp32p4/trailcamhub-esp32p4-dev.bin",
+          "releaseBin": "builds/20261224-113525-422c478/esp32p4/trailcamhub-esp32p4-release.bin"
+        },
+        "s3-eth": {
+          "dev": "builds/20261224-113525-422c478/s3-eth/manifest-dev.json",
+          "release": "builds/20261224-113525-422c478/s3-eth/manifest-release.json",
+          "devBin": "builds/20261224-113525-422c478/s3-eth/trailcamhub-s3-eth-dev.bin",
+          "releaseBin": "builds/20261224-113525-422c478/s3-eth/trailcamhub-s3-eth-release.bin"
+        },
+        "wroom32d": {
+          "dev": "builds/20261224-113525-422c478/wroom32d/manifest-dev.json",
+          "release": "builds/20261224-113525-422c478/wroom32d/manifest-release.json",
+          "devBin": "builds/20261224-113525-422c478/wroom32d/trailcamhub-wroom32d-dev.bin",
+          "releaseBin": "builds/20261224-113525-422c478/wroom32d/trailcamhub-wroom32d-release.bin"
+        }
+      },
+      "mock": {
+        "manifest": "builds/20261224-113525-422c478/camera-mock/manifest.json",
+        "bins": {
+          "esp32": "builds/20261224-113525-422c478/camera-mock/camera-mock-esp32.bin",
+          "esp32s3": "builds/20261224-113525-422c478/camera-mock/camera-mock-esp32s3.bin"
+        },
+        "bin": "builds/20261224-113525-422c478/camera-mock/camera-mock-esp32.bin"
+      }
+    },
+    {
+      "id": "20261224-102019-50ed552",
+      "date": "2026-12-24T10:20:19Z",
+      "commit": "50ed552",
+      "branch": "main",
+      "message": "Merge pull request #557 from ThomasPohl/feature/delete-users",
+      "boards": {
+        "esp32s3": {
+          "dev": "builds/20261224-102019-50ed552/esp32s3/manifest-dev.json",
+          "release": "builds/20261224-102019-50ed552/esp32s3/manifest-release.json",
+          "devBin": "builds/20261224-102019-50ed552/esp32s3/trailcamhub-esp32s3-dev.bin",
+          "releaseBin": "builds/20261224-102019-50ed552/esp32s3/trailcamhub-esp32s3-release.bin"
+        },
+        "tdongle-s3": {
+          "dev": "builds/20261224-102019-50ed552/tdongle-s3/manifest-dev.json",
+          "release": "builds/20261224-102019-50ed552/tdongle-s3/manifest-release.json",
+          "devBin": "builds/20261224-102019-50ed552/tdongle-s3/trailcamhub-tdongle-s3-dev.bin",
+          "releaseBin": "builds/20261224-102019-50ed552/tdongle-s3/trailcamhub-tdongle-s3-release.bin"
+        },
+        "tdongle-c5": {
+          "dev": "builds/20261224-102019-50ed552/tdongle-c5/manifest-dev.json",
+          "release": "builds/20261224-102019-50ed552/tdongle-c5/manifest-release.json",
+          "devBin": "builds/20261224-102019-50ed552/tdongle-c5/trailcamhub-tdongle-c5-dev.bin",
+          "releaseBin": "builds/20261224-102019-50ed552/tdongle-c5/trailcamhub-tdongle-c5-release.bin"
+        },
+        "esp32p4": {
+          "dev": "builds/20261224-102019-50ed552/esp32p4/manifest-dev.json",
+          "release": "builds/20261224-102019-50ed552/esp32p4/manifest-release.json",
+          "devBin": "builds/20261224-102019-50ed552/esp32p4/trailcamhub-esp32p4-dev.bin",
+          "releaseBin": "builds/20261224-102019-50ed552/esp32p4/trailcamhub-esp32p4-release.bin"
+        },
+        "s3-eth": {
+          "dev": "builds/20261224-102019-50ed552/s3-eth/manifest-dev.json",
+          "release": "builds/20261224-102019-50ed552/s3-eth/manifest-release.json",
+          "devBin": "builds/20261224-102019-50ed552/s3-eth/trailcamhub-s3-eth-dev.bin",
+          "releaseBin": "builds/20261224-102019-50ed552/s3-eth/trailcamhub-s3-eth-release.bin"
+        },
+        "wroom32d": {
+          "dev": "builds/20261224-102019-50ed552/wroom32d/manifest-dev.json",
+          "release": "builds/20261224-102019-50ed552/wroom32d/manifest-release.json",
+          "devBin": "builds/20261224-102019-50ed552/wroom32d/trailcamhub-wroom32d-dev.bin",
+          "releaseBin": "builds/20261224-102019-50ed552/wroom32d/trailcamhub-wroom32d-release.bin"
+        }
+      },
+      "mock": {
+        "manifest": "builds/20261224-102019-50ed552/camera-mock/manifest.json",
+        "bins": {
+          "esp32": "builds/20261224-102019-50ed552/camera-mock/camera-mock-esp32.bin",
+          "esp32s3": "builds/20261224-102019-50ed552/camera-mock/camera-mock-esp32s3.bin"
+        },
+        "bin": "builds/20261224-102019-50ed552/camera-mock/camera-mock-esp32.bin"
+      }
+    },
+    {
+      "id": "20261223-221419-a837d91",
+      "date": "2026-12-23T22:14:19Z",
+      "commit": "a837d91",
+      "branch": "main",
+      "message": "Merge pull request #558 from ThomasPohl/feature/hub-battery-temperature-history",
+      "boards": {
+        "esp32s3": {
+          "dev": "builds/20261223-221419-a837d91/esp32s3/manifest-dev.json",
+          "release": "builds/20261223-221419-a837d91/esp32s3/manifest-release.json",
+          "devBin": "builds/20261223-221419-a837d91/esp32s3/trailcamhub-esp32s3-dev.bin",
+          "releaseBin": "builds/20261223-221419-a837d91/esp32s3/trailcamhub-esp32s3-release.bin"
+        },
+        "tdongle-s3": {
+          "dev": "builds/20261223-221419-a837d91/tdongle-s3/manifest-dev.json",
+          "release": "builds/20261223-221419-a837d91/tdongle-s3/manifest-release.json",
+          "devBin": "builds/20261223-221419-a837d91/tdongle-s3/trailcamhub-tdongle-s3-dev.bin",
+          "releaseBin": "builds/20261223-221419-a837d91/tdongle-s3/trailcamhub-tdongle-s3-release.bin"
+        },
+        "tdongle-c5": {
+          "dev": "builds/20261223-221419-a837d91/tdongle-c5/manifest-dev.json",
+          "release": "builds/20261223-221419-a837d91/tdongle-c5/manifest-release.json",
+          "devBin": "builds/20261223-221419-a837d91/tdongle-c5/trailcamhub-tdongle-c5-dev.bin",
+          "releaseBin": "builds/20261223-221419-a837d91/tdongle-c5/trailcamhub-tdongle-c5-release.bin"
+        },
+        "esp32p4": {
+          "dev": "builds/20261223-221419-a837d91/esp32p4/manifest-dev.json",
+          "release": "builds/20261223-221419-a837d91/esp32p4/manifest-release.json",
+          "devBin": "builds/20261223-221419-a837d91/esp32p4/trailcamhub-esp32p4-dev.bin",
+          "releaseBin": "builds/20261223-221419-a837d91/esp32p4/trailcamhub-esp32p4-release.bin"
+        },
+        "s3-eth": {
+          "dev": "builds/20261223-221419-a837d91/s3-eth/manifest-dev.json",
+          "release": "builds/20261223-221419-a837d91/s3-eth/manifest-release.json",
+          "devBin": "builds/20261223-221419-a837d91/s3-eth/trailcamhub-s3-eth-dev.bin",
+          "releaseBin": "builds/20261223-221419-a837d91/s3-eth/trailcamhub-s3-eth-release.bin"
+        },
+        "wroom32d": {
+          "dev": "builds/20261223-221419-a837d91/wroom32d/manifest-dev.json",
+          "release": "builds/20261223-221419-a837d91/wroom32d/manifest-release.json",
+          "devBin": "builds/20261223-221419-a837d91/wroom32d/trailcamhub-wroom32d-dev.bin",
+          "releaseBin": "builds/20261223-221419-a837d91/wroom32d/trailcamhub-wroom32d-release.bin"
+        }
+      },
+      "mock": {
+        "manifest": "builds/20261223-221419-a837d91/camera-mock/manifest.json",
+        "bins": {
+          "esp32": "builds/20261223-221419-a837d91/camera-mock/camera-mock-esp32.bin",
+          "esp32s3": "builds/20261223-221419-a837d91/camera-mock/camera-mock-esp32s3.bin"
+        },
+        "bin": "builds/20261223-221419-a837d91/camera-mock/camera-mock-esp32.bin"
+      }
+    },
+    {
+      "id": "20261223-180359-c97c598",
+      "date": "2026-12-23T18:03:59Z",
+      "commit": "c97c598",
+      "branch": "main",
+      "message": "Merge pull request #556 from ThomasPohl/feature/mcp-read-only",
+      "boards": {
+        "esp32s3": {
+          "dev": "builds/20261223-180359-c97c598/esp32s3/manifest-dev.json",
+          "release": "builds/20261223-180359-c97c598/esp32s3/manifest-release.json",
+          "devBin": "builds/20261223-180359-c97c598/esp32s3/trailcamhub-esp32s3-dev.bin",
+          "releaseBin": "builds/20261223-180359-c97c598/esp32s3/trailcamhub-esp32s3-release.bin"
+        },
+        "tdongle-s3": {
+          "dev": "builds/20261223-180359-c97c598/tdongle-s3/manifest-dev.json",
+          "release": "builds/20261223-180359-c97c598/tdongle-s3/manifest-release.json",
+          "devBin": "builds/20261223-180359-c97c598/tdongle-s3/trailcamhub-tdongle-s3-dev.bin",
+          "releaseBin": "builds/20261223-180359-c97c598/tdongle-s3/trailcamhub-tdongle-s3-release.bin"
+        },
+        "tdongle-c5": {
+          "dev": "builds/20261223-180359-c97c598/tdongle-c5/manifest-dev.json",
+          "release": "builds/20261223-180359-c97c598/tdongle-c5/manifest-release.json",
+          "devBin": "builds/20261223-180359-c97c598/tdongle-c5/trailcamhub-tdongle-c5-dev.bin",
+          "releaseBin": "builds/20261223-180359-c97c598/tdongle-c5/trailcamhub-tdongle-c5-release.bin"
+        },
+        "esp32p4": {
+          "dev": "builds/20261223-180359-c97c598/esp32p4/manifest-dev.json",
+          "release": "builds/20261223-180359-c97c598/esp32p4/manifest-release.json",
+          "devBin": "builds/20261223-180359-c97c598/esp32p4/trailcamhub-esp32p4-dev.bin",
+          "releaseBin": "builds/20261223-180359-c97c598/esp32p4/trailcamhub-esp32p4-release.bin"
+        },
+        "s3-eth": {
+          "dev": "builds/20261223-180359-c97c598/s3-eth/manifest-dev.json",
+          "release": "builds/20261223-180359-c97c598/s3-eth/manifest-release.json",
+          "devBin": "builds/20261223-180359-c97c598/s3-eth/trailcamhub-s3-eth-dev.bin",
+          "releaseBin": "builds/20261223-180359-c97c598/s3-eth/trailcamhub-s3-eth-release.bin"
+        },
+        "wroom32d": {
+          "dev": "builds/20261223-180359-c97c598/wroom32d/manifest-dev.json",
+          "release": "builds/20261223-180359-c97c598/wroom32d/manifest-release.json",
+          "devBin": "builds/20261223-180359-c97c598/wroom32d/trailcamhub-wroom32d-dev.bin",
+          "releaseBin": "builds/20261223-180359-c97c598/wroom32d/trailcamhub-wroom32d-release.bin"
+        }
+      },
+      "mock": {
+        "manifest": "builds/20261223-180359-c97c598/camera-mock/manifest.json",
+        "bins": {
+          "esp32": "builds/20261223-180359-c97c598/camera-mock/camera-mock-esp32.bin",
+          "esp32s3": "builds/20261223-180359-c97c598/camera-mock/camera-mock-esp32s3.bin"
+        },
+        "bin": "builds/20261223-180359-c97c598/camera-mock/camera-mock-esp32.bin"
+      }
+    },
+    {
+      "id": "20261223-130635-115237e",
+      "date": "2026-12-23T13:06:35Z",
+      "commit": "115237e",
+      "branch": "main",
+      "message": "Merge pull request #555 from ThomasPohl/feature/mark-own-user",
+      "boards": {
+        "esp32s3": {
+          "dev": "builds/20261223-130635-115237e/esp32s3/manifest-dev.json",
+          "release": "builds/20261223-130635-115237e/esp32s3/manifest-release.json",
+          "devBin": "builds/20261223-130635-115237e/esp32s3/trailcamhub-esp32s3-dev.bin",
+          "releaseBin": "builds/20261223-130635-115237e/esp32s3/trailcamhub-esp32s3-release.bin"
+        },
+        "tdongle-s3": {
+          "dev": "builds/20261223-130635-115237e/tdongle-s3/manifest-dev.json",
+          "release": "builds/20261223-130635-115237e/tdongle-s3/manifest-release.json",
+          "devBin": "builds/20261223-130635-115237e/tdongle-s3/trailcamhub-tdongle-s3-dev.bin",
+          "releaseBin": "builds/20261223-130635-115237e/tdongle-s3/trailcamhub-tdongle-s3-release.bin"
+        },
+        "tdongle-c5": {
+          "dev": "builds/20261223-130635-115237e/tdongle-c5/manifest-dev.json",
+          "release": "builds/20261223-130635-115237e/tdongle-c5/manifest-release.json",
+          "devBin": "builds/20261223-130635-115237e/tdongle-c5/trailcamhub-tdongle-c5-dev.bin",
+          "releaseBin": "builds/20261223-130635-115237e/tdongle-c5/trailcamhub-tdongle-c5-release.bin"
+        },
+        "esp32p4": {
+          "dev": "builds/20261223-130635-115237e/esp32p4/manifest-dev.json",
+          "release": "builds/20261223-130635-115237e/esp32p4/manifest-release.json",
+          "devBin": "builds/20261223-130635-115237e/esp32p4/trailcamhub-esp32p4-dev.bin",
+          "releaseBin": "builds/20261223-130635-115237e/esp32p4/trailcamhub-esp32p4-release.bin"
+        },
+        "s3-eth": {
+          "dev": "builds/20261223-130635-115237e/s3-eth/manifest-dev.json",
+          "release": "builds/20261223-130635-115237e/s3-eth/manifest-release.json",
+          "devBin": "builds/20261223-130635-115237e/s3-eth/trailcamhub-s3-eth-dev.bin",
+          "releaseBin": "builds/20261223-130635-115237e/s3-eth/trailcamhub-s3-eth-release.bin"
+        },
+        "wroom32d": {
+          "dev": "builds/20261223-130635-115237e/wroom32d/manifest-dev.json",
+          "release": "builds/20261223-130635-115237e/wroom32d/manifest-release.json",
+          "devBin": "builds/20261223-130635-115237e/wroom32d/trailcamhub-wroom32d-dev.bin",
+          "releaseBin": "builds/20261223-130635-115237e/wroom32d/trailcamhub-wroom32d-release.bin"
+        }
+      },
+      "mock": {
+        "manifest": "builds/20261223-130635-115237e/camera-mock/manifest.json",
+        "bins": {
+          "esp32": "builds/20261223-130635-115237e/camera-mock/camera-mock-esp32.bin",
+          "esp32s3": "builds/20261223-130635-115237e/camera-mock/camera-mock-esp32s3.bin"
+        },
+        "bin": "builds/20261223-130635-115237e/camera-mock/camera-mock-esp32.bin"
+      }
+    },
+    {
+      "id": "20261223-123422-e78fd74",
+      "date": "2026-12-23T12:34:22Z",
+      "commit": "e78fd74",
+      "branch": "main",
+      "message": "Merge pull request #554 from ThomasPohl/feature/cognito-admin-sign-in",
+      "boards": {
+        "esp32s3": {
+          "dev": "builds/20261223-123422-e78fd74/esp32s3/manifest-dev.json",
+          "release": "builds/20261223-123422-e78fd74/esp32s3/manifest-release.json",
+          "devBin": "builds/20261223-123422-e78fd74/esp32s3/trailcamhub-esp32s3-dev.bin",
+          "releaseBin": "builds/20261223-123422-e78fd74/esp32s3/trailcamhub-esp32s3-release.bin"
+        },
+        "tdongle-s3": {
+          "dev": "builds/20261223-123422-e78fd74/tdongle-s3/manifest-dev.json",
+          "release": "builds/20261223-123422-e78fd74/tdongle-s3/manifest-release.json",
+          "devBin": "builds/20261223-123422-e78fd74/tdongle-s3/trailcamhub-tdongle-s3-dev.bin",
+          "releaseBin": "builds/20261223-123422-e78fd74/tdongle-s3/trailcamhub-tdongle-s3-release.bin"
+        },
+        "tdongle-c5": {
+          "dev": "builds/20261223-123422-e78fd74/tdongle-c5/manifest-dev.json",
+          "release": "builds/20261223-123422-e78fd74/tdongle-c5/manifest-release.json",
+          "devBin": "builds/20261223-123422-e78fd74/tdongle-c5/trailcamhub-tdongle-c5-dev.bin",
+          "releaseBin": "builds/20261223-123422-e78fd74/tdongle-c5/trailcamhub-tdongle-c5-release.bin"
+        },
+        "esp32p4": {
+          "dev": "builds/20261223-123422-e78fd74/esp32p4/manifest-dev.json",
+          "release": "builds/20261223-123422-e78fd74/esp32p4/manifest-release.json",
+          "devBin": "builds/20261223-123422-e78fd74/esp32p4/trailcamhub-esp32p4-dev.bin",
+          "releaseBin": "builds/20261223-123422-e78fd74/esp32p4/trailcamhub-esp32p4-release.bin"
+        },
+        "s3-eth": {
+          "dev": "builds/20261223-123422-e78fd74/s3-eth/manifest-dev.json",
+          "release": "builds/20261223-123422-e78fd74/s3-eth/manifest-release.json",
+          "devBin": "builds/20261223-123422-e78fd74/s3-eth/trailcamhub-s3-eth-dev.bin",
+          "releaseBin": "builds/20261223-123422-e78fd74/s3-eth/trailcamhub-s3-eth-release.bin"
+        },
+        "wroom32d": {
+          "dev": "builds/20261223-123422-e78fd74/wroom32d/manifest-dev.json",
+          "release": "builds/20261223-123422-e78fd74/wroom32d/manifest-release.json",
+          "devBin": "builds/20261223-123422-e78fd74/wroom32d/trailcamhub-wroom32d-dev.bin",
+          "releaseBin": "builds/20261223-123422-e78fd74/wroom32d/trailcamhub-wroom32d-release.bin"
+        }
+      },
+      "mock": {
+        "manifest": "builds/20261223-123422-e78fd74/camera-mock/manifest.json",
+        "bins": {
+          "esp32": "builds/20261223-123422-e78fd74/camera-mock/camera-mock-esp32.bin",
+          "esp32s3": "builds/20261223-123422-e78fd74/camera-mock/camera-mock-esp32s3.bin"
+        },
+        "bin": "builds/20261223-123422-e78fd74/camera-mock/camera-mock-esp32.bin"
+      }
+    },
+    {
+      "id": "20261223-123126-ead680b",
+      "date": "2026-12-23T12:31:26Z",
+      "commit": "ead680b",
+      "branch": "main",
+      "message": "Merge pull request #553 from ThomasPohl/feature/user-hub-selection",
+      "boards": {
+        "esp32s3": {
+          "dev": "builds/20261223-123126-ead680b/esp32s3/manifest-dev.json",
+          "release": "builds/20261223-123126-ead680b/esp32s3/manifest-release.json",
+          "devBin": "builds/20261223-123126-ead680b/esp32s3/trailcamhub-esp32s3-dev.bin",
+          "releaseBin": "builds/20261223-123126-ead680b/esp32s3/trailcamhub-esp32s3-release.bin"
+        },
+        "tdongle-s3": {
+          "dev": "builds/20261223-123126-ead680b/tdongle-s3/manifest-dev.json",
+          "release": "builds/20261223-123126-ead680b/tdongle-s3/manifest-release.json",
+          "devBin": "builds/20261223-123126-ead680b/tdongle-s3/trailcamhub-tdongle-s3-dev.bin",
+          "releaseBin": "builds/20261223-123126-ead680b/tdongle-s3/trailcamhub-tdongle-s3-release.bin"
+        },
+        "tdongle-c5": {
+          "dev": "builds/20261223-123126-ead680b/tdongle-c5/manifest-dev.json",
+          "release": "builds/20261223-123126-ead680b/tdongle-c5/manifest-release.json",
+          "devBin": "builds/20261223-123126-ead680b/tdongle-c5/trailcamhub-tdongle-c5-dev.bin",
+          "releaseBin": "builds/20261223-123126-ead680b/tdongle-c5/trailcamhub-tdongle-c5-release.bin"
+        },
+        "esp32p4": {
+          "dev": "builds/20261223-123126-ead680b/esp32p4/manifest-dev.json",
+          "release": "builds/20261223-123126-ead680b/esp32p4/manifest-release.json",
+          "devBin": "builds/20261223-123126-ead680b/esp32p4/trailcamhub-esp32p4-dev.bin",
+          "releaseBin": "builds/20261223-123126-ead680b/esp32p4/trailcamhub-esp32p4-release.bin"
+        },
+        "s3-eth": {
+          "dev": "builds/20261223-123126-ead680b/s3-eth/manifest-dev.json",
+          "release": "builds/20261223-123126-ead680b/s3-eth/manifest-release.json",
+          "devBin": "builds/20261223-123126-ead680b/s3-eth/trailcamhub-s3-eth-dev.bin",
+          "releaseBin": "builds/20261223-123126-ead680b/s3-eth/trailcamhub-s3-eth-release.bin"
+        },
+        "wroom32d": {
+          "dev": "builds/20261223-123126-ead680b/wroom32d/manifest-dev.json",
+          "release": "builds/20261223-123126-ead680b/wroom32d/manifest-release.json",
+          "devBin": "builds/20261223-123126-ead680b/wroom32d/trailcamhub-wroom32d-dev.bin",
+          "releaseBin": "builds/20261223-123126-ead680b/wroom32d/trailcamhub-wroom32d-release.bin"
+        }
+      },
+      "mock": {
+        "manifest": "builds/20261223-123126-ead680b/camera-mock/manifest.json",
+        "bins": {
+          "esp32": "builds/20261223-123126-ead680b/camera-mock/camera-mock-esp32.bin",
+          "esp32s3": "builds/20261223-123126-ead680b/camera-mock/camera-mock-esp32s3.bin"
+        },
+        "bin": "builds/20261223-123126-ead680b/camera-mock/camera-mock-esp32.bin"
+      }
+    },
+    {
+      "id": "20261223-115536-85d062a",
+      "date": "2026-12-23T11:55:36Z",
+      "commit": "85d062a",
+      "branch": "main",
+      "message": "Merge pull request #551 from ThomasPohl/feature/gallery-create-user",
+      "boards": {
+        "esp32s3": {
+          "dev": "builds/20261223-115536-85d062a/esp32s3/manifest-dev.json",
+          "release": "builds/20261223-115536-85d062a/esp32s3/manifest-release.json",
+          "devBin": "builds/20261223-115536-85d062a/esp32s3/trailcamhub-esp32s3-dev.bin",
+          "releaseBin": "builds/20261223-115536-85d062a/esp32s3/trailcamhub-esp32s3-release.bin"
+        },
+        "tdongle-s3": {
+          "dev": "builds/20261223-115536-85d062a/tdongle-s3/manifest-dev.json",
+          "release": "builds/20261223-115536-85d062a/tdongle-s3/manifest-release.json",
+          "devBin": "builds/20261223-115536-85d062a/tdongle-s3/trailcamhub-tdongle-s3-dev.bin",
+          "releaseBin": "builds/20261223-115536-85d062a/tdongle-s3/trailcamhub-tdongle-s3-release.bin"
+        },
+        "tdongle-c5": {
+          "dev": "builds/20261223-115536-85d062a/tdongle-c5/manifest-dev.json",
+          "release": "builds/20261223-115536-85d062a/tdongle-c5/manifest-release.json",
+          "devBin": "builds/20261223-115536-85d062a/tdongle-c5/trailcamhub-tdongle-c5-dev.bin",
+          "releaseBin": "builds/20261223-115536-85d062a/tdongle-c5/trailcamhub-tdongle-c5-release.bin"
+        },
+        "esp32p4": {
+          "dev": "builds/20261223-115536-85d062a/esp32p4/manifest-dev.json",
+          "release": "builds/20261223-115536-85d062a/esp32p4/manifest-release.json",
+          "devBin": "builds/20261223-115536-85d062a/esp32p4/trailcamhub-esp32p4-dev.bin",
+          "releaseBin": "builds/20261223-115536-85d062a/esp32p4/trailcamhub-esp32p4-release.bin"
+        },
+        "s3-eth": {
+          "dev": "builds/20261223-115536-85d062a/s3-eth/manifest-dev.json",
+          "release": "builds/20261223-115536-85d062a/s3-eth/manifest-release.json",
+          "devBin": "builds/20261223-115536-85d062a/s3-eth/trailcamhub-s3-eth-dev.bin",
+          "releaseBin": "builds/20261223-115536-85d062a/s3-eth/trailcamhub-s3-eth-release.bin"
+        },
+        "wroom32d": {
+          "dev": "builds/20261223-115536-85d062a/wroom32d/manifest-dev.json",
+          "release": "builds/20261223-115536-85d062a/wroom32d/manifest-release.json",
+          "devBin": "builds/20261223-115536-85d062a/wroom32d/trailcamhub-wroom32d-dev.bin",
+          "releaseBin": "builds/20261223-115536-85d062a/wroom32d/trailcamhub-wroom32d-release.bin"
+        }
+      },
+      "mock": {
+        "manifest": "builds/20261223-115536-85d062a/camera-mock/manifest.json",
+        "bins": {
+          "esp32": "builds/20261223-115536-85d062a/camera-mock/camera-mock-esp32.bin",
+          "esp32s3": "builds/20261223-115536-85d062a/camera-mock/camera-mock-esp32s3.bin"
+        },
+        "bin": "builds/20261223-115536-85d062a/camera-mock/camera-mock-esp32.bin"
+      }
+    },
+    {
+      "id": "20261223-115354-395b1fc",
+      "date": "2026-12-23T11:53:55Z",
+      "commit": "395b1fc",
+      "branch": "main",
+      "message": "Merge pull request #550 from ThomasPohl/feature/hub-charge-rate",
+      "boards": {
+        "esp32s3": {
+          "dev": "builds/20261223-115354-395b1fc/esp32s3/manifest-dev.json",
+          "release": "builds/20261223-115354-395b1fc/esp32s3/manifest-release.json",
+          "devBin": "builds/20261223-115354-395b1fc/esp32s3/trailcamhub-esp32s3-dev.bin",
+          "releaseBin": "builds/20261223-115354-395b1fc/esp32s3/trailcamhub-esp32s3-release.bin"
+        },
+        "tdongle-s3": {
+          "dev": "builds/20261223-115354-395b1fc/tdongle-s3/manifest-dev.json",
+          "release": "builds/20261223-115354-395b1fc/tdongle-s3/manifest-release.json",
+          "devBin": "builds/20261223-115354-395b1fc/tdongle-s3/trailcamhub-tdongle-s3-dev.bin",
+          "releaseBin": "builds/20261223-115354-395b1fc/tdongle-s3/trailcamhub-tdongle-s3-release.bin"
+        },
+        "tdongle-c5": {
+          "dev": "builds/20261223-115354-395b1fc/tdongle-c5/manifest-dev.json",
+          "release": "builds/20261223-115354-395b1fc/tdongle-c5/manifest-release.json",
+          "devBin": "builds/20261223-115354-395b1fc/tdongle-c5/trailcamhub-tdongle-c5-dev.bin",
+          "releaseBin": "builds/20261223-115354-395b1fc/tdongle-c5/trailcamhub-tdongle-c5-release.bin"
+        },
+        "esp32p4": {
+          "dev": "builds/20261223-115354-395b1fc/esp32p4/manifest-dev.json",
+          "release": "builds/20261223-115354-395b1fc/esp32p4/manifest-release.json",
+          "devBin": "builds/20261223-115354-395b1fc/esp32p4/trailcamhub-esp32p4-dev.bin",
+          "releaseBin": "builds/20261223-115354-395b1fc/esp32p4/trailcamhub-esp32p4-release.bin"
+        },
+        "s3-eth": {
+          "dev": "builds/20261223-115354-395b1fc/s3-eth/manifest-dev.json",
+          "release": "builds/20261223-115354-395b1fc/s3-eth/manifest-release.json",
+          "devBin": "builds/20261223-115354-395b1fc/s3-eth/trailcamhub-s3-eth-dev.bin",
+          "releaseBin": "builds/20261223-115354-395b1fc/s3-eth/trailcamhub-s3-eth-release.bin"
+        },
+        "wroom32d": {
+          "dev": "builds/20261223-115354-395b1fc/wroom32d/manifest-dev.json",
+          "release": "builds/20261223-115354-395b1fc/wroom32d/manifest-release.json",
+          "devBin": "builds/20261223-115354-395b1fc/wroom32d/trailcamhub-wroom32d-dev.bin",
+          "releaseBin": "builds/20261223-115354-395b1fc/wroom32d/trailcamhub-wroom32d-release.bin"
+        }
+      },
+      "mock": {
+        "manifest": "builds/20261223-115354-395b1fc/camera-mock/manifest.json",
+        "bins": {
+          "esp32": "builds/20261223-115354-395b1fc/camera-mock/camera-mock-esp32.bin",
+          "esp32s3": "builds/20261223-115354-395b1fc/camera-mock/camera-mock-esp32s3.bin"
+        },
+        "bin": "builds/20261223-115354-395b1fc/camera-mock/camera-mock-esp32.bin"
+      }
+    },
+    {
+      "id": "20261222-102524-f564a0d",
+      "date": "2026-12-22T10:25:24Z",
+      "commit": "f564a0d",
+      "branch": "main",
+      "message": "Read the temperature of the hub battery with a DS18B20 (#549)",
+      "boards": {
+        "esp32s3": {
+          "dev": "builds/20261222-102524-f564a0d/esp32s3/manifest-dev.json",
+          "release": "builds/20261222-102524-f564a0d/esp32s3/manifest-release.json",
+          "devBin": "builds/20261222-102524-f564a0d/esp32s3/trailcamhub-esp32s3-dev.bin",
+          "releaseBin": "builds/20261222-102524-f564a0d/esp32s3/trailcamhub-esp32s3-release.bin"
+        },
+        "tdongle-s3": {
+          "dev": "builds/20261222-102524-f564a0d/tdongle-s3/manifest-dev.json",
+          "release": "builds/20261222-102524-f564a0d/tdongle-s3/manifest-release.json",
+          "devBin": "builds/20261222-102524-f564a0d/tdongle-s3/trailcamhub-tdongle-s3-dev.bin",
+          "releaseBin": "builds/20261222-102524-f564a0d/tdongle-s3/trailcamhub-tdongle-s3-release.bin"
+        },
+        "tdongle-c5": {
+          "dev": "builds/20261222-102524-f564a0d/tdongle-c5/manifest-dev.json",
+          "release": "builds/20261222-102524-f564a0d/tdongle-c5/manifest-release.json",
+          "devBin": "builds/20261222-102524-f564a0d/tdongle-c5/trailcamhub-tdongle-c5-dev.bin",
+          "releaseBin": "builds/20261222-102524-f564a0d/tdongle-c5/trailcamhub-tdongle-c5-release.bin"
+        },
+        "esp32p4": {
+          "dev": "builds/20261222-102524-f564a0d/esp32p4/manifest-dev.json",
+          "release": "builds/20261222-102524-f564a0d/esp32p4/manifest-release.json",
+          "devBin": "builds/20261222-102524-f564a0d/esp32p4/trailcamhub-esp32p4-dev.bin",
+          "releaseBin": "builds/20261222-102524-f564a0d/esp32p4/trailcamhub-esp32p4-release.bin"
+        },
+        "s3-eth": {
+          "dev": "builds/20261222-102524-f564a0d/s3-eth/manifest-dev.json",
+          "release": "builds/20261222-102524-f564a0d/s3-eth/manifest-release.json",
+          "devBin": "builds/20261222-102524-f564a0d/s3-eth/trailcamhub-s3-eth-dev.bin",
+          "releaseBin": "builds/20261222-102524-f564a0d/s3-eth/trailcamhub-s3-eth-release.bin"
+        },
+        "wroom32d": {
+          "dev": "builds/20261222-102524-f564a0d/wroom32d/manifest-dev.json",
+          "release": "builds/20261222-102524-f564a0d/wroom32d/manifest-release.json",
+          "devBin": "builds/20261222-102524-f564a0d/wroom32d/trailcamhub-wroom32d-dev.bin",
+          "releaseBin": "builds/20261222-102524-f564a0d/wroom32d/trailcamhub-wroom32d-release.bin"
+        }
+      },
+      "mock": {
+        "manifest": "builds/20261222-102524-f564a0d/camera-mock/manifest.json",
+        "bins": {
+          "esp32": "builds/20261222-102524-f564a0d/camera-mock/camera-mock-esp32.bin",
+          "esp32s3": "builds/20261222-102524-f564a0d/camera-mock/camera-mock-esp32s3.bin"
+        },
+        "bin": "builds/20261222-102524-f564a0d/camera-mock/camera-mock-esp32.bin"
+      }
+    },
+    {
+      "id": "20261129-052350-800c375",
+      "date": "2026-11-29T05:23:50Z",
+      "commit": "800c375",
+      "branch": "v0.1.18",
+      "message": "Merge pull request #491 from ThomasPohl/feature/446-scheduler-step",
+      "boards": {
+        "esp32s3": {
+          "dev": "builds/20261129-052350-800c375/esp32s3/manifest-dev.json",
+          "release": "builds/20261129-052350-800c375/esp32s3/manifest-release.json",
+          "devBin": "builds/20261129-052350-800c375/esp32s3/trailcamhub-esp32s3-dev.bin",
+          "releaseBin": "builds/20261129-052350-800c375/esp32s3/trailcamhub-esp32s3-release.bin"
+        },
+        "tdongle-s3": {
+          "dev": "builds/20261129-052350-800c375/tdongle-s3/manifest-dev.json",
+          "release": "builds/20261129-052350-800c375/tdongle-s3/manifest-release.json",
+          "devBin": "builds/20261129-052350-800c375/tdongle-s3/trailcamhub-tdongle-s3-dev.bin",
+          "releaseBin": "builds/20261129-052350-800c375/tdongle-s3/trailcamhub-tdongle-s3-release.bin"
+        },
+        "tdongle-c5": {
+          "dev": "builds/20261129-052350-800c375/tdongle-c5/manifest-dev.json",
+          "release": "builds/20261129-052350-800c375/tdongle-c5/manifest-release.json",
+          "devBin": "builds/20261129-052350-800c375/tdongle-c5/trailcamhub-tdongle-c5-dev.bin",
+          "releaseBin": "builds/20261129-052350-800c375/tdongle-c5/trailcamhub-tdongle-c5-release.bin"
+        },
+        "esp32p4": {
+          "dev": "builds/20261129-052350-800c375/esp32p4/manifest-dev.json",
+          "release": "builds/20261129-052350-800c375/esp32p4/manifest-release.json",
+          "devBin": "builds/20261129-052350-800c375/esp32p4/trailcamhub-esp32p4-dev.bin",
+          "releaseBin": "builds/20261129-052350-800c375/esp32p4/trailcamhub-esp32p4-release.bin"
+        },
+        "s3-eth": {
+          "dev": "builds/20261129-052350-800c375/s3-eth/manifest-dev.json",
+          "release": "builds/20261129-052350-800c375/s3-eth/manifest-release.json",
+          "devBin": "builds/20261129-052350-800c375/s3-eth/trailcamhub-s3-eth-dev.bin",
+          "releaseBin": "builds/20261129-052350-800c375/s3-eth/trailcamhub-s3-eth-release.bin"
+        },
+        "wroom32d": {
+          "dev": "builds/20261129-052350-800c375/wroom32d/manifest-dev.json",
+          "release": "builds/20261129-052350-800c375/wroom32d/manifest-release.json",
+          "devBin": "builds/20261129-052350-800c375/wroom32d/trailcamhub-wroom32d-dev.bin",
+          "releaseBin": "builds/20261129-052350-800c375/wroom32d/trailcamhub-wroom32d-release.bin"
+        }
+      },
+      "version": "v0.1.18",
+      "mock": {
+        "manifest": "builds/20261129-052350-800c375/camera-mock/manifest.json",
+        "bins": {
+          "esp32": "builds/20261129-052350-800c375/camera-mock/camera-mock-esp32.bin",
+          "esp32s3": "builds/20261129-052350-800c375/camera-mock/camera-mock-esp32s3.bin"
+        },
+        "bin": "builds/20261129-052350-800c375/camera-mock/camera-mock-esp32.bin"
+      }
+    },
+    {
+      "id": "20261123-143853-461e570",
+      "date": "2026-11-23T14:38:54Z",
+      "commit": "461e570",
+      "branch": "v0.1.17",
+      "message": "Merge pull request #423 from ThomasPohl/feature/charging-flag",
+      "boards": {
+        "esp32s3": {
+          "dev": "builds/20261123-143853-461e570/esp32s3/manifest-dev.json",
+          "release": "builds/20261123-143853-461e570/esp32s3/manifest-release.json",
+          "devBin": "builds/20261123-143853-461e570/esp32s3/trailcamhub-esp32s3-dev.bin",
+          "releaseBin": "builds/20261123-143853-461e570/esp32s3/trailcamhub-esp32s3-release.bin"
+        },
+        "tdongle-s3": {
+          "dev": "builds/20261123-143853-461e570/tdongle-s3/manifest-dev.json",
+          "release": "builds/20261123-143853-461e570/tdongle-s3/manifest-release.json",
+          "devBin": "builds/20261123-143853-461e570/tdongle-s3/trailcamhub-tdongle-s3-dev.bin",
+          "releaseBin": "builds/20261123-143853-461e570/tdongle-s3/trailcamhub-tdongle-s3-release.bin"
+        },
+        "tdongle-c5": {
+          "dev": "builds/20261123-143853-461e570/tdongle-c5/manifest-dev.json",
+          "release": "builds/20261123-143853-461e570/tdongle-c5/manifest-release.json",
+          "devBin": "builds/20261123-143853-461e570/tdongle-c5/trailcamhub-tdongle-c5-dev.bin",
+          "releaseBin": "builds/20261123-143853-461e570/tdongle-c5/trailcamhub-tdongle-c5-release.bin"
+        },
+        "esp32p4": {
+          "dev": "builds/20261123-143853-461e570/esp32p4/manifest-dev.json",
+          "release": "builds/20261123-143853-461e570/esp32p4/manifest-release.json",
+          "devBin": "builds/20261123-143853-461e570/esp32p4/trailcamhub-esp32p4-dev.bin",
+          "releaseBin": "builds/20261123-143853-461e570/esp32p4/trailcamhub-esp32p4-release.bin"
+        },
+        "s3-eth": {
+          "dev": "builds/20261123-143853-461e570/s3-eth/manifest-dev.json",
+          "release": "builds/20261123-143853-461e570/s3-eth/manifest-release.json",
+          "devBin": "builds/20261123-143853-461e570/s3-eth/trailcamhub-s3-eth-dev.bin",
+          "releaseBin": "builds/20261123-143853-461e570/s3-eth/trailcamhub-s3-eth-release.bin"
+        },
+        "wroom32d": {
+          "dev": "builds/20261123-143853-461e570/wroom32d/manifest-dev.json",
+          "release": "builds/20261123-143853-461e570/wroom32d/manifest-release.json",
+          "devBin": "builds/20261123-143853-461e570/wroom32d/trailcamhub-wroom32d-dev.bin",
+          "releaseBin": "builds/20261123-143853-461e570/wroom32d/trailcamhub-wroom32d-release.bin"
+        }
+      },
+      "version": "v0.1.17",
+      "mock": {
+        "manifest": "builds/20261123-143853-461e570/camera-mock/manifest.json",
+        "bin": "builds/20261123-143853-461e570/camera-mock/camera-mock.bin"
+      }
+    },
+    {
+      "id": "20261122-105711-55ddb8b",
+      "date": "2026-11-22T10:57:11Z",
+      "commit": "55ddb8b",
+      "branch": "v0.1.16",
+      "message": "Merge pull request #369 from ThomasPohl/feature/368-settings-gallery",
+      "boards": {
+        "esp32s3": {
+          "dev": "builds/20261122-105711-55ddb8b/esp32s3/manifest-dev.json",
+          "release": "builds/20261122-105711-55ddb8b/esp32s3/manifest-release.json",
+          "devBin": "builds/20261122-105711-55ddb8b/esp32s3/trailcamhub-esp32s3-dev.bin",
+          "releaseBin": "builds/20261122-105711-55ddb8b/esp32s3/trailcamhub-esp32s3-release.bin"
+        },
+        "tdongle-s3": {
+          "dev": "builds/20261122-105711-55ddb8b/tdongle-s3/manifest-dev.json",
+          "release": "builds/20261122-105711-55ddb8b/tdongle-s3/manifest-release.json",
+          "devBin": "builds/20261122-105711-55ddb8b/tdongle-s3/trailcamhub-tdongle-s3-dev.bin",
+          "releaseBin": "builds/20261122-105711-55ddb8b/tdongle-s3/trailcamhub-tdongle-s3-release.bin"
+        },
+        "tdongle-c5": {
+          "dev": "builds/20261122-105711-55ddb8b/tdongle-c5/manifest-dev.json",
+          "release": "builds/20261122-105711-55ddb8b/tdongle-c5/manifest-release.json",
+          "devBin": "builds/20261122-105711-55ddb8b/tdongle-c5/trailcamhub-tdongle-c5-dev.bin",
+          "releaseBin": "builds/20261122-105711-55ddb8b/tdongle-c5/trailcamhub-tdongle-c5-release.bin"
+        },
+        "esp32p4": {
+          "dev": "builds/20261122-105711-55ddb8b/esp32p4/manifest-dev.json",
+          "release": "builds/20261122-105711-55ddb8b/esp32p4/manifest-release.json",
+          "devBin": "builds/20261122-105711-55ddb8b/esp32p4/trailcamhub-esp32p4-dev.bin",
+          "releaseBin": "builds/20261122-105711-55ddb8b/esp32p4/trailcamhub-esp32p4-release.bin"
+        },
+        "s3-eth": {
+          "dev": "builds/20261122-105711-55ddb8b/s3-eth/manifest-dev.json",
+          "release": "builds/20261122-105711-55ddb8b/s3-eth/manifest-release.json",
+          "devBin": "builds/20261122-105711-55ddb8b/s3-eth/trailcamhub-s3-eth-dev.bin",
+          "releaseBin": "builds/20261122-105711-55ddb8b/s3-eth/trailcamhub-s3-eth-release.bin"
+        },
+        "wroom32d": {
+          "dev": "builds/20261122-105711-55ddb8b/wroom32d/manifest-dev.json",
+          "release": "builds/20261122-105711-55ddb8b/wroom32d/manifest-release.json",
+          "devBin": "builds/20261122-105711-55ddb8b/wroom32d/trailcamhub-wroom32d-dev.bin",
+          "releaseBin": "builds/20261122-105711-55ddb8b/wroom32d/trailcamhub-wroom32d-release.bin"
+        }
+      },
+      "version": "v0.1.16",
+      "mock": {
+        "manifest": "builds/20261122-105711-55ddb8b/camera-mock/manifest.json",
+        "bin": "builds/20261122-105711-55ddb8b/camera-mock/camera-mock.bin"
+      }
+    },
+    {
+      "id": "20261119-142611-3ea6783",
+      "date": "2026-11-19T14:26:11Z",
+      "commit": "3ea6783",
+      "branch": "v0.1.15",
+      "message": "Merge pull request #343 from ThomasPohl/feature/admin-totp",
+      "boards": {
+        "esp32s3": {
+          "dev": "builds/20261119-142611-3ea6783/esp32s3/manifest-dev.json",
+          "release": "builds/20261119-142611-3ea6783/esp32s3/manifest-release.json",
+          "devBin": "builds/20261119-142611-3ea6783/esp32s3/trailcamhub-esp32s3-dev.bin",
+          "releaseBin": "builds/20261119-142611-3ea6783/esp32s3/trailcamhub-esp32s3-release.bin"
+        },
+        "tdongle-s3": {
+          "dev": "builds/20261119-142611-3ea6783/tdongle-s3/manifest-dev.json",
+          "release": "builds/20261119-142611-3ea6783/tdongle-s3/manifest-release.json",
+          "devBin": "builds/20261119-142611-3ea6783/tdongle-s3/trailcamhub-tdongle-s3-dev.bin",
+          "releaseBin": "builds/20261119-142611-3ea6783/tdongle-s3/trailcamhub-tdongle-s3-release.bin"
+        },
+        "tdongle-c5": {
+          "dev": "builds/20261119-142611-3ea6783/tdongle-c5/manifest-dev.json",
+          "release": "builds/20261119-142611-3ea6783/tdongle-c5/manifest-release.json",
+          "devBin": "builds/20261119-142611-3ea6783/tdongle-c5/trailcamhub-tdongle-c5-dev.bin",
+          "releaseBin": "builds/20261119-142611-3ea6783/tdongle-c5/trailcamhub-tdongle-c5-release.bin"
+        },
+        "esp32p4": {
+          "dev": "builds/20261119-142611-3ea6783/esp32p4/manifest-dev.json",
+          "release": "builds/20261119-142611-3ea6783/esp32p4/manifest-release.json",
+          "devBin": "builds/20261119-142611-3ea6783/esp32p4/trailcamhub-esp32p4-dev.bin",
+          "releaseBin": "builds/20261119-142611-3ea6783/esp32p4/trailcamhub-esp32p4-release.bin"
+        },
+        "s3-eth": {
+          "dev": "builds/20261119-142611-3ea6783/s3-eth/manifest-dev.json",
+          "release": "builds/20261119-142611-3ea6783/s3-eth/manifest-release.json",
+          "devBin": "builds/20261119-142611-3ea6783/s3-eth/trailcamhub-s3-eth-dev.bin",
+          "releaseBin": "builds/20261119-142611-3ea6783/s3-eth/trailcamhub-s3-eth-release.bin"
+        },
+        "wroom32d": {
+          "dev": "builds/20261119-142611-3ea6783/wroom32d/manifest-dev.json",
+          "release": "builds/20261119-142611-3ea6783/wroom32d/manifest-release.json",
+          "devBin": "builds/20261119-142611-3ea6783/wroom32d/trailcamhub-wroom32d-dev.bin",
+          "releaseBin": "builds/20261119-142611-3ea6783/wroom32d/trailcamhub-wroom32d-release.bin"
+        }
+      },
+      "version": "v0.1.15"
+    },
+    {
+      "id": "20261117-145239-1d194cd",
+      "date": "2026-11-17T14:52:39Z",
+      "commit": "1d194cd",
+      "branch": "v0.1.14",
+      "message": "Merge pull request #317 from ThomasPohl/feature/admin-app-badge",
+      "boards": {
+        "esp32s3": {
+          "dev": "builds/20261117-145239-1d194cd/esp32s3/manifest-dev.json",
+          "release": "builds/20261117-145239-1d194cd/esp32s3/manifest-release.json",
+          "devBin": "builds/20261117-145239-1d194cd/esp32s3/trailcamhub-esp32s3-dev.bin",
+          "releaseBin": "builds/20261117-145239-1d194cd/esp32s3/trailcamhub-esp32s3-release.bin"
+        },
+        "tdongle-s3": {
+          "dev": "builds/20261117-145239-1d194cd/tdongle-s3/manifest-dev.json",
+          "release": "builds/20261117-145239-1d194cd/tdongle-s3/manifest-release.json",
+          "devBin": "builds/20261117-145239-1d194cd/tdongle-s3/trailcamhub-tdongle-s3-dev.bin",
+          "releaseBin": "builds/20261117-145239-1d194cd/tdongle-s3/trailcamhub-tdongle-s3-release.bin"
+        },
+        "tdongle-c5": {
+          "dev": "builds/20261117-145239-1d194cd/tdongle-c5/manifest-dev.json",
+          "release": "builds/20261117-145239-1d194cd/tdongle-c5/manifest-release.json",
+          "devBin": "builds/20261117-145239-1d194cd/tdongle-c5/trailcamhub-tdongle-c5-dev.bin",
+          "releaseBin": "builds/20261117-145239-1d194cd/tdongle-c5/trailcamhub-tdongle-c5-release.bin"
+        },
+        "esp32p4": {
+          "dev": "builds/20261117-145239-1d194cd/esp32p4/manifest-dev.json",
+          "release": "builds/20261117-145239-1d194cd/esp32p4/manifest-release.json",
+          "devBin": "builds/20261117-145239-1d194cd/esp32p4/trailcamhub-esp32p4-dev.bin",
+          "releaseBin": "builds/20261117-145239-1d194cd/esp32p4/trailcamhub-esp32p4-release.bin"
+        },
+        "s3-eth": {
+          "dev": "builds/20261117-145239-1d194cd/s3-eth/manifest-dev.json",
+          "release": "builds/20261117-145239-1d194cd/s3-eth/manifest-release.json",
+          "devBin": "builds/20261117-145239-1d194cd/s3-eth/trailcamhub-s3-eth-dev.bin",
+          "releaseBin": "builds/20261117-145239-1d194cd/s3-eth/trailcamhub-s3-eth-release.bin"
+        },
+        "wroom32d": {
+          "dev": "builds/20261117-145239-1d194cd/wroom32d/manifest-dev.json",
+          "release": "builds/20261117-145239-1d194cd/wroom32d/manifest-release.json",
+          "devBin": "builds/20261117-145239-1d194cd/wroom32d/trailcamhub-wroom32d-dev.bin",
+          "releaseBin": "builds/20261117-145239-1d194cd/wroom32d/trailcamhub-wroom32d-release.bin"
+        }
+      },
+      "version": "v0.1.14"
+    }
+  ]
+}

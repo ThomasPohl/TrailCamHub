@@ -1,0 +1,15 @@
+{
+  "name": "TrailCamHub LilyGO T-Dongle-C5 (Release)",
+  "version": "20261224-113525-422c478",
+  "builds": [
+    {
+      "chipFamily": "ESP32-C5",
+      "parts": [
+        {
+          "path": "./trailcamhub-tdongle-c5-release.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}
