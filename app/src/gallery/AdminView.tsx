@@ -24,6 +24,7 @@ import {
 } from './forecast';
 import type { CognitoConfig } from './adminAuth';
 import { ClaudeAccess } from './ClaudeAccess';
+import type { HubTab } from './place';
 import { ScheduleEditor } from './SettingsPage';
 import { nearestSample, sparkPoints } from './sparkline';
 import { monthlyUsage } from './usage';
@@ -504,7 +505,21 @@ function UserList({
   );
 }
 
-export function AdminView({ api, now }: { api: GalleryApi; now: () => number }) {
+export function AdminView({
+  api,
+  now,
+  initialHub,
+  initialTab = 'overview',
+  onPlace,
+}: {
+  api: GalleryApi;
+  now: () => number;
+  /** The hub page to start with, and its tab (after a reload). */
+  initialHub?: string;
+  initialTab?: HubTab;
+  /** The user opened a hub page or a tab of it, or went back to the overview. */
+  onPlace?(hub: string | undefined, tab: HubTab): void;
+}) {
   const [elevated, setElevated] = useState(() => api.elevated());
   const [confirm, setConfirm] = useState<Confirm>();
   const [newLink, setNewLink] = useState<{ name: string; link: string; created: boolean }>();
@@ -521,8 +536,13 @@ export function AdminView({ api, now }: { api: GalleryApi; now: () => number }) 
   const [busy, setBusy] = useState(false);
   const [latest, setLatest] = useState<string>();
   /** The hub page shown instead of the overview (#431). */
-  const [openHub, setOpenHub] = useState<string>();
-  const [hubTab, setHubTab] = useState<HubTab>('overview');
+  const [openHub, setOpenHub] = useState<string | undefined>(initialHub);
+  const [hubTab, setHubTab] = useState<HubTab>(initialTab);
+  const goTo = (hub: string | undefined, tab: HubTab) => {
+    setOpenHub(hub);
+    setHubTab(tab);
+    onPlace?.(hub, tab);
+  };
 
   useEffect(() => {
     api.latestFirmware().then(setLatest, () => setLatest(undefined));
@@ -724,8 +744,8 @@ export function AdminView({ api, now }: { api: GalleryApi; now: () => number }) 
           latest={latest}
           busy={busy}
           tab={hubTab}
-          onTab={setHubTab}
-          onBack={() => setOpenHub(undefined)}
+          onTab={(tab) => goTo(open.hubId, tab)}
+          onBack={() => goTo(undefined, 'overview')}
           onReload={() => void load()}
           act={act}
           onConfirm={setConfirm}
@@ -734,14 +754,7 @@ export function AdminView({ api, now }: { api: GalleryApi; now: () => number }) 
         hubs &&
         hubs.length > 0 && (
           <>
-            <Attention
-              hubs={hubs}
-              now={t}
-              onOpen={(hubId) => {
-                setOpenHub(hubId);
-                setHubTab('hints');
-              }}
-            />
+            <Attention hubs={hubs} now={t} onOpen={(hubId) => goTo(hubId, 'hints')} />
             <h2>Hubs ({hubs.length})</h2>
             <div className="g-hubcards">
               {hubs.map((hub) => (
@@ -751,10 +764,7 @@ export function AdminView({ api, now }: { api: GalleryApi; now: () => number }) 
                   hub={hub}
                   now={t}
                   latest={latest}
-                  onOpen={() => {
-                    setOpenHub(hub.hubId);
-                    setHubTab('overview');
-                  }}
+                  onOpen={() => goTo(hub.hubId, 'overview')}
                 />
               ))}
             </div>
@@ -833,9 +843,7 @@ export function AdminView({ api, now }: { api: GalleryApi; now: () => number }) 
   );
 }
 
-type HubTab = 'overview' | 'schedule' | 'battery' | 'hints' | 'users' | 'firmware' | 'tech' | 'log';
-
-const HUB_TABS: Array<{ id: HubTab; label: string }> = [
+const TABS: Array<{ id: HubTab; label: string }> = [
   { id: 'overview', label: 'Übersicht' },
   { id: 'schedule', label: 'Zeitplan' },
   { id: 'battery', label: 'Akku & Daten' },
@@ -1054,7 +1062,7 @@ function HubPage({
         <span className={`g-pill g-pill--${pill.tone}`}>{pill.text}</span>
       </h2>
       <div className="g-tabs" role="tablist" aria-label={`Hub ${hub.name}`}>
-        {HUB_TABS.map((x) => (
+        {TABS.map((x) => (
           <button
             key={x.id}
             type="button"
@@ -1068,7 +1076,7 @@ function HubPage({
           </button>
         ))}
       </div>
-      <div role="tabpanel" aria-label={HUB_TABS.find((x) => x.id === tab)?.label}>
+      <div role="tabpanel" aria-label={TABS.find((x) => x.id === tab)?.label}>
         {tab === 'overview' && (
           <>
             <dl className="g-facts">

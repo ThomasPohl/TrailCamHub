@@ -29,6 +29,13 @@ one, and a service worker in `public/`), and with Chrome or Edge it writes finis
 videos into a folder chosen once (File System Access API, `src/gallery/folder.ts`),
 one sub-folder per camera; other browsers download them.
 
+**Reload** (`src/gallery/place.ts`): the fragment of the address holds where the
+user is, so a reload comes back to it: the view, the camera, the filters, the
+recording shown large, the tab in "Einstellungen", the hub page in "Verwaltung",
+and in the list the camera time of the topmost recording (`#cam=…&at=…`). Open
+dialogs and forms are not kept. The address is replaced, not added to the
+history: "back" leaves the gallery as before.
+
 **Activity** (#443): the button "Aktivität" in the header opens
 `ActivityDialog`: a heatmap of weekday × hour of the camera clock (numbers in
 the cells, so colour is not the only cue), the events of the last 90 days and a
