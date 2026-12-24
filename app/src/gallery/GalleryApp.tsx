@@ -20,6 +20,8 @@ import {
   TrashIcon,
   UndoIcon,
 } from './Icons';
+import { parsePlace, type HubTab, type SettingsTab } from './place';
+import { usePlaceInUrl } from './usePlaceInUrl';
 import { ActivityDialog } from './ActivityDialog';
 import { DeleteDialog, DeleteTargetsDialog, targetNames } from './DeleteTargets';
 import { ShareDialog } from './ShareDialog';
@@ -157,8 +159,10 @@ export function GalleryApp({
   pollMs = 15_000,
   empty,
 }: Props) {
+  // Where the page was before a reload.
+  const [start] = useState(() => parsePlace(window.location.hash));
   const [status, setStatus] = useState<GalleryStatus>();
-  const [camId, setCamId] = useState<string>();
+  const [camId, setCamId] = useState<string | undefined>(start.cam);
   const [items, setItems] = useState<Recording[]>();
   const [loadError, setLoadError] = useState<string>();
   const [folderInfo, setFolderInfo] = useState<FolderState>({ kind: 'none' });
@@ -169,38 +173,45 @@ export function GalleryApp({
   const [selected, setSelected] = useState<Set<string>>(() => new Set());
   // Selection mode: the checkboxes stay visible without hovering (#431).
   const [selecting, setSelecting] = useState(false);
-  const [stateFilter, setStateFilter] = useState<StateFilter>('all');
+  const [stateFilter, setStateFilter] = useState<StateFilter>(start.filter);
   const [busy, setBusy] = useState(false);
   // The admin gets a second view with every hub (#264).
   const [isAdmin, setIsAdmin] = useState(false);
-  const [adminView, setAdminView] = useState(false);
+  const [adminView, setAdminView] = useState(start.view === 'admin');
+  const [adminPlace, setAdminPlace] = useState<{ hub?: string; tab: HubTab }>({
+    hub: start.hub,
+    tab: start.hubTab,
+  });
   const [faultCount, setFaultCount] = useState(0);
   // Asking before a camera is hidden (#273).
   const [hideAsk, setHideAsk] = useState<{ camId: string; name: string }>();
   // The tab "Kameras verwalten" instead of a camera's recordings.
-  const [manage, setManage] = useState(false);
+  const [manage, setManage] = useState(start.view === 'manage');
   /** The user's settings page (#431) instead of the gallery. */
-  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(start.view === 'settings');
+  const [settingsTab, setSettingsTab] = useState<SettingsTab>(start.settingsTab);
   // The camera whose name is being edited, in its tab or in the manage table.
   const [renaming, setRenaming] = useState<string>();
   // Cameras the hub heard (#298) and asking before one is no longer read.
   const [found, setFound] = useState<FoundCamera[]>([]);
   const [stopAsk, setStopAsk] = useState<FoundCamera>();
   // A camera taken in but not read yet, opened in its tab (foundKey).
-  const [pendingKey, setPendingKey] = useState<string>();
+  const [pendingKey, setPendingKey] = useState<string | undefined>(start.waiting);
   // A recording shown large, with its video if asked for (#306).
-  const [viewing, setViewing] = useState<{ key: string; video: boolean }>();
+  const [viewing, setViewing] = useState<{ key: string; video: boolean } | undefined>(
+    start.show ? { key: start.show, video: start.video } : undefined,
+  );
   // The camera whose settings dialog is open (#368).
   const [settingsFor, setSettingsFor] = useState<string>();
   const [sharing, setSharing] = useState<Recording>();
   const [activityOpen, setActivityOpen] = useState(false);
   const [targetsOpen, setTargetsOpen] = useState(false);
-  const [hideEmpty, setHideEmpty] = useState(false);
+  const [hideEmpty, setHideEmpty] = useState(start.hideEmpty);
   const detect = useEmptyTriggers(items, empty ?? realEmpty(), now);
   const saving = useRef(false);
   // The chosen camera, readable in a reload that started before a switch: a
   // slow reload must not undo the user's choice (#431).
-  const camIdRef = useRef<string | undefined>(undefined);
+  const camIdRef = useRef<string | undefined>(start.cam);
   const chooseCam = useCallback((id: string | undefined) => {
     camIdRef.current = id;
     setCamId(id);
@@ -246,8 +257,14 @@ export function GalleryApp({
   useEffect(() => {
     // Older backends have no /v1/me: then there is no admin view.
     api.me().then(
-      (me) => setIsAdmin(me.admin),
-      () => setIsAdmin(false),
+      (me) => {
+        setIsAdmin(me.admin);
+        if (!me.admin) setAdminView(false);
+      },
+      () => {
+        setIsAdmin(false);
+        setAdminView(false);
+      },
     );
   }, [api]);
 
@@ -287,7 +304,8 @@ export function GalleryApp({
   // Once the hub has read the open waiting camera, its tab turns into a
   // normal one: open that, with its recordings.
   useEffect(() => {
-    if (pendingKey === undefined) return;
+    // Not before the first answer: after a reload the key comes from the address.
+    if (pendingKey === undefined || !status) return;
     const entry = found.find((f) => foundKey(f) === pendingKey);
     if (entry && notReachedYet(entry)) return;
     setPendingKey(undefined);
@@ -567,6 +585,26 @@ export function GalleryApp({
     ) ?? [];
   const chosenVideos = chosen.filter(videoWanted);
 
+  const inGallery = !adminView && !settingsOpen;
+  usePlaceInUrl(
+    {
+      view: adminView ? 'admin' : settingsOpen ? 'settings' : manage ? 'manage' : 'gallery',
+      cam: allCameras ? undefined : camId,
+      waiting: pendingKey,
+      filter: stateFilter,
+      hideEmpty,
+      // One that left the list is not shown any more.
+      show: items && !viewed ? undefined : viewing?.key,
+      video: viewing?.video ?? false,
+      settingsTab,
+      hub: adminPlace.hub,
+      hubTab: adminPlace.tab,
+    },
+    start.at,
+    inGallery && showCamera && items !== undefined,
+    items,
+  );
+
   const newFound = found.filter((f) => f.state === 'new').length;
   const switchCamera = (id: string) => {
     setManage(false);
@@ -622,7 +660,10 @@ export function GalleryApp({
             className="g-btn g-btn--quiet g-header__switch"
             aria-pressed={settingsOpen}
             title={settingsOpen ? 'Zur Galerie' : 'Einstellungen'}
-            onClick={() => setSettingsOpen((on) => !on)}
+            onClick={() => {
+              setSettingsOpen((on) => !on);
+              setSettingsTab('cameras');
+            }}
           >
             {settingsOpen ? (
               'Zur Galerie'
@@ -641,6 +682,7 @@ export function GalleryApp({
             onClick={() => {
               setSettingsOpen(false);
               setAdminView((on) => !on);
+              setAdminPlace({ tab: 'overview' });
             }}
           >
             {adminView
@@ -653,12 +695,25 @@ export function GalleryApp({
       </header>
 
       {adminView ? (
-        <AdminView api={api} now={now} />
+        isAdmin ? (
+          <AdminView
+            api={api}
+            now={now}
+            initialHub={adminPlace.hub}
+            initialTab={adminPlace.tab}
+            onPlace={(hub, tab) => setAdminPlace({ hub, tab })}
+          />
+        ) : (
+          // After a reload, until the backend says who this is.
+          <p className="g-hint">Wird geladen …</p>
+        )
       ) : settingsOpen && status ? (
         <SettingsPage
           api={api}
           status={status}
           now={t}
+          initialTab={settingsTab}
+          onTab={setSettingsTab}
           onCameraSettings={(camId) => {
             setSettingsOpen(false);
             setSettingsFor(camId);
@@ -1209,6 +1264,7 @@ export function GalleryApp({
                     return (
                       <li
                         key={key}
+                        data-time={r.mediaTime}
                         className={`g-tile g-tile--${r.state}${picked ? ' g-tile--chosen' : ''}${
                           selecting || selected.size > 0 ? ' g-tile--selecting' : ''
                         }${isEmpty(r) ? ' g-tile--empty' : ''}`}

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import type { HubSchedule, ScheduleConfig, ScheduleOrigin } from '../api/types';
 import { BatteryChart } from './AdminView';
 import { quietHours } from './forecast';
+import type { SettingsTab } from './place';
 import {
   boundWords,
   clockText,
@@ -28,8 +29,6 @@ import { monthlyUsage } from './usage';
  * views stay in "Verwaltung".
  */
 
-export type SettingsTab = 'cameras' | 'schedule' | 'battery' | 'hints';
-
 const TABS: Array<{ id: SettingsTab; label: string }> = [
   { id: 'cameras', label: 'Kameras' },
   { id: 'schedule', label: 'Zeitplan' },
@@ -44,6 +43,7 @@ export function SettingsPage({
   status,
   now,
   initialTab = 'cameras',
+  onTab,
   onCameraSettings,
   onManageCameras,
   onChanged,
@@ -52,6 +52,8 @@ export function SettingsPage({
   status: GalleryStatus;
   now: number;
   initialTab?: SettingsTab;
+  /** The user changed the tab. */
+  onTab?(tab: SettingsTab): void;
   /** Opens the camera settings dialog (#368) for a camera. */
   onCameraSettings(camId: string): void;
   /** Opens "Kameras verwalten" (rename, hide, found cameras). */
@@ -75,7 +77,10 @@ export function SettingsPage({
             aria-selected={tab === t.id}
             aria-controls={`g-panel-${t.id}`}
             className={tab === t.id ? 'g-tab g-tab--active' : 'g-tab'}
-            onClick={() => setTab(t.id)}
+            onClick={() => {
+              setTab(t.id);
+              onTab?.(t.id);
+            }}
           >
             {t.label}
           </button>
