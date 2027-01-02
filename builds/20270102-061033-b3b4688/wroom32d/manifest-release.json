@@ -1,0 +1,15 @@
+{
+  "name": "TrailCamHub ESP32-WROOM-32D + SPI microSD (Release)",
+  "version": "20270102-061033-b3b4688",
+  "builds": [
+    {
+      "chipFamily": "ESP32",
+      "parts": [
+        {
+          "path": "./trailcamhub-wroom32d-release.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}

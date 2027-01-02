@@ -1,0 +1,15 @@
+{
+  "name": "TrailCamHub Waveshare ESP32-S3-ETH (Release)",
+  "version": "20270102-061033-b3b4688",
+  "builds": [
+    {
+      "chipFamily": "ESP32-S3",
+      "parts": [
+        {
+          "path": "./trailcamhub-s3-eth-release.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}

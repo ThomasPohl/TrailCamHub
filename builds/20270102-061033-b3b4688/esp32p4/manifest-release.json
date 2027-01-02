@@ -1,0 +1,15 @@
+{
+  "name": "TrailCamHub Waveshare ESP32-P4-NANO (Release)",
+  "version": "20270102-061033-b3b4688",
+  "builds": [
+    {
+      "chipFamily": "ESP32-P4",
+      "parts": [
+        {
+          "path": "./trailcamhub-esp32p4-release.bin",
+          "offset": 0
+        }
+      ]
+    }
+  ]
+}
