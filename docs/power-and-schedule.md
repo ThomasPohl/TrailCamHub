@@ -347,8 +347,9 @@ three levels (pure logic in `schedule_plan`, host-tested):
 - The level is kept in RTC memory across deep sleep (for the hysteresis);
   after a power-on it starts at normal and is set by the first reading.
 - The MAX17048 has no temperature input, and the DS18B20 above only displays
-  the temperature. Charging below 0 °C stays open
-  (#138).
+  the temperature. The firmware does not stop charging below 0 °C; an optional
+  [circuit in the panel line](hardware.md#low-temperature-charge-cut-off-optional)
+  does (solar only, #138).
 
 
 ## Not yet covered

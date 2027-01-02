@@ -81,18 +81,60 @@ legs down:
 - Other pin: `CONFIG_HUB_BATTERY_DS18B20_GPIO` (for example 2, on the other
   side, which the camera connector does not use). On an ESP32-WROOM-32D the
   sensor is off by default; with `CONFIG_HUB_BATTERY_DS18B20` it is on GPIO 4.
-- With a separate low-temperature charge cut-off in the panel's minus line, take
-  GND from the board, not from the panel side: the sensor wire would bridge the
+- With the [low-temperature charge cut-off](#low-temperature-charge-cut-off-optional)
+  in the panel's minus line, take GND from the board, not from the panel side: the sensor wire would bridge the
   cut-off.
 
 The value is for display only and does not control the charging.
+
+### Low-temperature charge cut-off (optional)
+
+Li-ion cells must not be charged below 0 °C, and the board's solar charger has
+no temperature input. A small add-on circuit in the **minus line between the
+panel and the solar input** disconnects the panel while the cell is cold. It
+works without the firmware, is powered by the panel only, and the hub keeps
+running from the cell. Charging over USB is **not** protected.
+
+| Garden hub with panel | Box open |
+| --- | --- |
+| <img src="images/cold-switch/box-and-panel.jpg" width="380" alt="Closed junction box with the hub, connected to the solar panel"> | <img src="images/cold-switch/box-open.jpg" width="380" alt="Open junction box: main board in its acrylic case on the left, cut-off circuit on the right"> |
+| **Cut-off, component side** | **Cut-off, solder side** |
+| <img src="images/cold-switch/board-top.jpg" width="380" alt="Perfboard with LM393, MOSFET, screw terminal, resistors and capacitors"> | <img src="images/cold-switch/board-solder-side.jpg" width="380" alt="Solder side of the perfboard with insulated wire bridges"> |
+
+The circuit's ground is panel minus, its supply panel plus. Panel plus goes
+straight through to the board's solar input.
+
+| Part | Value | Connection |
+| --- | --- | --- |
+| NTC, on the cell | 10 kOhm, B3950, 1 % | panel plus to node T |
+| R1 | 27 kOhm, 1 % | node T to panel minus |
+| R2, R3 | 100 kOhm each, 1 % | panel plus to node REF, node REF to panel minus |
+| R4 (hysteresis) | 330 kOhm | LM393 pin 1 to node T |
+| R5 (pull-up) | 10 kOhm | panel plus to LM393 pin 1 |
+| C1 | 100 nF | LM393 pin 8 to pin 4 |
+| C2, C3 | 100 nF each | node T and node REF to panel minus |
+| U1 | LM393 | 8 = panel plus, 4 = panel minus, 3 = T, 2 = REF, 1 = output; 5 and 6 to panel minus |
+| Q1 | IRLZ44N | gate = LM393 pin 1, source = panel minus, drain = minus of the board's solar input |
+
+- Calculated thresholds: charging off below about +2.6 °C, on again above about
+  +5.7 °C. **Not measured yet.**
+- A broken NTC wire counts as cold (charging off). A shorted NTC is not caught
+  (charging stays on).
+- Only for 5–6 V panels; a higher voltage needs protection for the gate of Q1.
+- Two LEDs, each with 2.2 kOhm in series: yellow across the panel input (panel
+  delivers voltage), green across the output to the board (cut-off is
+  switched through). Both on does not prove that the cell is charging; the hub's
+  charge rate does ([hub battery](power-and-schedule.md#hub-battery)).
+- Tested on the garden hub on 2026-12-24: switching through, disconnecting, and
+  charging from the panel under an overcast sky.
 
 ### Open questions
 
 - Modem power-control GPIO: the Waveshare FAQ names GPIO33, which collides
   with the S3R8's octal PSRAM.
-- Power supply and modem peak current on battery; charging below 0 °C (the
-  gauge has no temperature input).
+- Power supply and modem peak current on battery.
+- Switching temperatures of the low-temperature charge cut-off: calculated, not
+  measured.
 - LTE bands, SIM and antennas for the deployment location.
 
 Camera credentials and SIM PINs must never be committed to the repository.
